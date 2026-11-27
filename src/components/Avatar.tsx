@@ -1,10 +1,15 @@
 import { initials, avatarColor } from '@/lib/utils';
+import type { Profile } from '@/lib/supabase';
+import { useProfilePresence } from '@/lib/ProfilePresenceProvider';
 
 type Props = {
   name: string;
   id: string;
   url?: string | null;
   size?: 'sm' | 'md' | 'lg' | 'xl';
+  profile?: Partial<Profile> | null;
+  storyCount?: number;
+  storySeen?: boolean;
 };
 
 const SIZES = {
@@ -14,21 +19,34 @@ const SIZES = {
   xl: 'w-24 h-24 text-3xl',
 };
 
-export default function Avatar({ name, id, url, size = 'md' }: Props) {
-  if (url) {
-    return (
-      <img
-        src={url}
-        alt={name}
-        className={`${SIZES[size]} rounded-full object-cover ring-2 ring-white shadow-sm`}
-      />
-    );
-  }
+export default function Avatar({ name, id, url, size = 'md', profile, storyCount = 0, storySeen = false }: Props) {
+  const { onlineUserIds, flashingPostUserId } = useProfilePresence();
+  const frame = profile?.profile_frame ?? 'normal';
+  const animationsEnabled = profile?.profile_animations !== false;
+  const isOnline = onlineUserIds.has(id);
+  const postTime = profile?.last_post_at ? new Date(profile.last_post_at).getTime() : 0;
+  const showNewTag = postTime > 0 && Date.now() - postTime < 24 * 60 * 60 * 1000;
+  const isFlashing = flashingPostUserId === id;
+  const segments = Math.max(1, Math.min(storyCount, 8));
+  const angle = 360 / segments;
+  const storyGradient = Array.from({ length: segments }, (_, index) => {
+    const start = index * angle;
+    const end = start + angle - 3;
+    const color = storySeen ? '#9a8967' : '#C6A15B';
+    return `${color} ${start}deg ${end}deg, transparent ${end}deg ${start + angle}deg`;
+  }).join(', ');
+
   return (
-    <div
-      className={`${SIZES[size]} ${avatarColor(id)} rounded-full flex items-center justify-center font-bold text-white ring-2 ring-white shadow-sm`}
-    >
-      {initials(name)}
-    </div>
+    <span className={`relative inline-flex shrink-0 rounded-full p-[2px] avatar-frame-${frame} ${storyCount > 0 ? `avatar-story-ring ${storySeen ? 'is-seen' : 'is-unseen'}` : ''} ${isFlashing && animationsEnabled ? 'avatar-new-post-flash' : ''} ${!animationsEnabled ? 'avatar-no-animation' : ''}`} style={storyCount > 0 ? { background: `conic-gradient(${storyGradient})` } : undefined}>
+      <span className={`relative block overflow-hidden rounded-full bg-white p-[2px] ${SIZES[size].split(' ')[0]} ${SIZES[size].split(' ')[1]}`}>
+        {url ? (
+          <img src={url} alt={name} className="h-full w-full rounded-full object-cover" />
+        ) : (
+          <span className={`${avatarColor(id)} flex h-full w-full items-center justify-center rounded-full font-bold text-white ${SIZES[size].split(' ')[2]}`}>{initials(name)}</span>
+        )}
+        {isOnline && <span className="avatar-online-dot" aria-label="Çevrimiçi" title="Çevrimiçi" />}
+        {showNewTag && <span className="avatar-new-tag">YENİ</span>}
+      </span>
+    </span>
   );
 }

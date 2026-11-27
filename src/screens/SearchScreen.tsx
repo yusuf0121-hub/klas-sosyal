@@ -171,7 +171,7 @@ export default function SearchScreen({ onProfileClick }: Props) {
                 onClick={() => onProfileClick(p.id)}
                 className="w-full flex items-center gap-3 p-3 bg-white rounded-xl border border-slate-100 shadow-sm hover:shadow-md hover:border-sky-200 transition-all text-left"
               >
-                <Avatar name={p.display_name} id={p.id} url={p.avatar_url} size="lg" />
+                <Avatar name={p.display_name} id={p.id} url={p.avatar_url} profile={p} size="lg" />
                 <div className="flex-1 min-w-0">
                   <p className="font-semibold text-slate-900 text-sm truncate">{p.display_name}</p>
                   {p.bio && <p className="text-xs text-slate-400 truncate mt-0.5">{p.bio}</p>}

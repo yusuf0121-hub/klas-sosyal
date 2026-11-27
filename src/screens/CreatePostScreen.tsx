@@ -158,6 +158,7 @@ export default function CreatePostScreen({ onPosted, initialContent = '' }: Prop
     if (err) {
       setError('Gönderi paylaşılamadı.');
     } else {
+      window.dispatchEvent(new CustomEvent('profile:new-post', { detail: { userId: user.id } }));
       setContent('');
       clearMedia();
       setSuccess(true);
@@ -173,7 +174,7 @@ export default function CreatePostScreen({ onPosted, initialContent = '' }: Prop
 
       <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-4">
         <div className="flex gap-3 mb-4">
-          <Avatar name={profile?.display_name ?? '?'} id={user?.id ?? ''} url={profile?.avatar_url} size="md" />
+          <Avatar name={profile?.display_name ?? '?'} id={user?.id ?? ''} url={profile?.avatar_url} profile={profile} size="md" />
           <div>
             <p className="font-semibold text-slate-900 text-sm">{profile?.display_name}</p>
             <p className="text-xs text-slate-400">Ne düşünüyorsun?</p>

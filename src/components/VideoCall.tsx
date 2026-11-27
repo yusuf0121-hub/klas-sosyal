@@ -129,7 +129,7 @@ export default function VideoCall({ conversationId, conversationName, participan
       <div className="flex-1 relative flex items-center justify-center">
         {participants.length > 0 ? (
           <div className="flex flex-col items-center gap-4">
-            <Avatar name={participants[0].display_name} id={participants[0].id} url={participants[0].avatar_url} size="xl" />
+            <Avatar name={participants[0].display_name} id={participants[0].id} url={participants[0].avatar_url} profile={participants[0]} size="xl" />
             <div className="text-center">
               <h2 className="text-white font-semibold text-xl">{conversationName}</h2>
               <p className="text-slate-400 text-sm mt-1">

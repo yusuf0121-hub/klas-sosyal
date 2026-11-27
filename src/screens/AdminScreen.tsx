@@ -221,7 +221,7 @@ export default function AdminScreen({ onBack }: { onBack: () => void }) {
                 <div className="space-y-2">
                   {filteredUsers.map((u) => (
                     <div key={u.id} className="bg-white rounded-2xl border border-slate-100 p-3 flex items-center gap-3">
-                      <Avatar name={u.display_name} id={u.id} url={u.avatar_url} size="md" />
+                      <Avatar name={u.display_name} id={u.id} url={u.avatar_url} profile={u} size="md" />
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-1.5">
                           <p className="font-medium text-sm text-slate-900 truncate">{u.display_name}</p>
@@ -304,7 +304,7 @@ export default function AdminScreen({ onBack }: { onBack: () => void }) {
                     <div key={p.id} className="bg-white rounded-2xl border border-slate-100 p-3">
                       <div className="flex items-start justify-between gap-3">
                         <div className="flex items-center gap-2 min-w-0">
-                          {author && <Avatar name={author.display_name} id={author.id} url={author.avatar_url} size="sm" />}
+                          {author && <Avatar name={author.display_name} id={author.id} url={author.avatar_url} profile={author} size="sm" />}
                           <div className="min-w-0">
                             <p className="text-sm font-medium text-slate-900 truncate">{author?.display_name ?? 'Bilinmeyen'}</p>
                             <p className="text-xs text-slate-400">{new Date(p.created_at).toLocaleDateString('tr-TR')}</p>

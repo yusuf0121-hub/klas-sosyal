@@ -201,7 +201,7 @@ export default function ChatView({ conversation, onBack }: Props) {
             <Users className="w-5 h-5 text-white" />
           </div>
         ) : (
-          <Avatar name={displayName} id={otherMembers[0]?.id ?? ''} url={otherMembers[0]?.avatar_url} size="md" />
+          <Avatar name={displayName} id={otherMembers[0]?.id ?? ''} url={otherMembers[0]?.avatar_url} profile={otherMembers[0]} size="md" />
         )}
         <div className="flex-1 min-w-0">
           <h2 className="font-semibold text-slate-900 text-sm truncate">{displayName}</h2>
@@ -232,7 +232,7 @@ export default function ChatView({ conversation, onBack }: Props) {
             const mine = m.sender_id === user?.id;
             return (
               <div key={m.id} className={`flex gap-2 ${mine ? 'flex-row-reverse' : ''}`}>
-                {!mine && <Avatar name={m.profile?.display_name ?? '?'} id={m.sender_id} url={m.profile?.avatar_url} size="sm" />}
+                {!mine && <Avatar name={m.profile?.display_name ?? '?'} id={m.sender_id} url={m.profile?.avatar_url} profile={m.profile} size="sm" />}
                 <div className={`max-w-[70%] ${mine ? 'items-end' : 'items-start'} flex flex-col`}>
                   {!mine && isGroup && (
                     <span className="text-xs text-slate-500 mb-0.5 px-1">{m.profile?.display_name}</span>

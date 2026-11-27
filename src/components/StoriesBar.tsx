@@ -3,6 +3,7 @@ import { Plus, X, Heart, Send } from 'lucide-react';
 import { uploadStory } from '@/lib/upload';
 import { supabase, type Profile } from '@/lib/supabase';
 import { useAuth } from '@/lib/auth';
+import Avatar from '@/components/Avatar';
 
 type Story = {
   id: string;
@@ -20,6 +21,7 @@ type Story = {
 export default function StoriesBar({ onProfileClick }: { onProfileClick?: (userId: string) => void }) {
   const { user } = useAuth();
   const [stories, setStories] = useState<Story[]>([]);
+  const [viewedStoryIds, setViewedStoryIds] = useState<Set<string>>(new Set());
   const [open, setOpen] = useState(false);
   const [content, setContent] = useState('');
   const [mediaUrl, setMediaUrl] = useState('');
@@ -43,10 +45,21 @@ export default function StoriesBar({ onProfileClick }: { onProfileClick?: (userI
     let query = supabase.from('stories').select('*, profile:profiles!stories_user_id_fkey(*)').gt('expires_at', now).order('created_at', { ascending: false });
     if (visibleUserIds) query = query.in('user_id', visibleUserIds);
     const { data } = await query;
-    setStories((data ?? []) as Story[]);
+    const nextStories = (data ?? []) as Story[];
+    setStories(nextStories);
+    if (user && nextStories.length > 0) {
+      const { data: views } = await supabase.from('story_views').select('story_id').eq('viewer_id', user.id).in('story_id', nextStories.map((story) => story.id));
+      setViewedStoryIds(new Set((views ?? []).map((view) => view.story_id)));
+    } else {
+      setViewedStoryIds(new Set());
+    }
   }, [user]);
 
-  useEffect(() => { loadStories(); }, [loadStories]);
+  useEffect(() => {
+    void loadStories();
+    const refreshTimer = window.setInterval(() => void loadStories(), 30_000);
+    return () => window.clearInterval(refreshTimer);
+  }, [loadStories]);
 
   async function handlePhoto(event: React.ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
@@ -63,7 +76,10 @@ export default function StoriesBar({ onProfileClick }: { onProfileClick?: (userI
     setReply('');
     const { count } = await supabase.from('story_views').select('id', { count: 'exact', head: true }).eq('story_id', story.id);
     setViewerCount(count ?? 0);
-    if (user && story.user_id !== user.id) await supabase.from('story_views').upsert({ story_id: story.id, viewer_id: user.id }, { onConflict: 'story_id,viewer_id' });
+    if (user && story.user_id !== user.id) {
+      const { error } = await supabase.from('story_views').upsert({ story_id: story.id, viewer_id: user.id }, { onConflict: 'story_id,viewer_id' });
+      if (!error) setViewedStoryIds((current) => new Set(current).add(story.id));
+    }
   }
 
   async function reactToStory(value: string) {
@@ -100,6 +116,8 @@ export default function StoriesBar({ onProfileClick }: { onProfileClick?: (userI
     setSaving(false);
   }
 
+  const storyGroups = Array.from(new Map(stories.map((story) => [story.user_id, { userId: story.user_id, profile: story.profile, stories: stories.filter((item) => item.user_id === story.user_id) }])).values());
+
   return (
     <>
       <section className="mb-5 overflow-x-auto" aria-label="Hikâyeler">
@@ -108,12 +126,17 @@ export default function StoriesBar({ onProfileClick }: { onProfileClick?: (userI
             <span className="flex h-16 w-16 items-center justify-center rounded-full border-2 border-dashed border-sky-400 bg-white text-sky-500 shadow-sm"><Plus className="h-5 w-5" /></span>
             <span className="max-w-16 truncate text-xs text-slate-500">Hikâyen</span>
           </button>
-          {stories.map((story) => (
-            <button key={story.id} type="button" onClick={() => void openStory(story)} className="flex w-16 flex-col items-center gap-1.5">
-              <span className="flex h-16 w-16 items-center justify-center rounded-full bg-gradient-to-br from-sky-400 to-emerald-400 p-0.5 shadow-sm"><span className="flex h-full w-full items-center justify-center overflow-hidden rounded-full bg-white text-sm font-bold text-slate-700">{story.media_url ? <img src={story.media_url} alt="" className="h-full w-full object-cover" /> : story.profile?.display_name?.[0]?.toUpperCase() ?? '?'}</span></span>
-              <span className="max-w-16 truncate text-xs text-slate-500">{story.profile?.display_name ?? 'Kullanıcı'}</span>
-            </button>
-          ))}
+          {storyGroups.map((group) => {
+            const firstUnseen = group.stories.find((story) => !viewedStoryIds.has(story.id));
+            const firstStory = firstUnseen ?? group.stories[0];
+            const storySeen = group.userId === user?.id || group.stories.every((story) => viewedStoryIds.has(story.id));
+            return (
+              <button key={group.userId} type="button" onClick={() => void openStory(firstStory)} className="flex w-16 flex-col items-center gap-1.5">
+                <Avatar name={group.profile?.display_name ?? 'Kullanıcı'} id={group.userId} url={group.profile?.avatar_url} profile={group.profile} size="lg" storyCount={group.stories.length} storySeen={storySeen} />
+                <span className="max-w-16 truncate text-xs text-slate-500">{group.profile?.display_name ?? 'Kullanıcı'}</span>
+              </button>
+            );
+          })}
         </div>
       </section>
 

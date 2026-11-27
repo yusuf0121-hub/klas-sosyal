@@ -59,7 +59,7 @@ export default function FollowListModal({ userId, initialTab, onClose, onProfile
         ) : (
           <div className="space-y-1">{filtered.map((profile) => (
             <button key={profile.id} onClick={() => onProfileClick(profile.id)} className="w-full flex items-center gap-3 p-3 rounded-xl hover:bg-muted text-left transition-colors">
-              <Avatar url={profile.avatar_url} id={profile.id} name={profile.display_name ?? 'Kullanıcı'} size="md" />
+              <Avatar url={profile.avatar_url} id={profile.id} name={profile.display_name ?? 'Kullanıcı'} profile={profile} size="md" />
               <span className="min-w-0"><strong className="block truncate text-sm text-foreground">{profile.display_name ?? 'İsimsiz kullanıcı'}</strong><span className="block truncate text-xs text-muted-foreground">{profile.email ?? 'kullanıcı'}</span></span>
             </button>
           ))}</div>

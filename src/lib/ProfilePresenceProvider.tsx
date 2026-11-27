@@ -1,0 +1,80 @@
+import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useAuth } from '@/lib/auth';
+import { supabase } from '@/lib/supabase';
+
+type ProfilePresenceValue = {
+  onlineUserIds: ReadonlySet<string>;
+  flashingPostUserId: string | null;
+};
+
+const ProfilePresenceContext = createContext<ProfilePresenceValue>({
+  onlineUserIds: new Set(),
+  flashingPostUserId: null,
+});
+
+export function ProfilePresenceProvider({ children }: { children: ReactNode }) {
+  const { user } = useAuth();
+  const [onlineUserIds, setOnlineUserIds] = useState<ReadonlySet<string>>(new Set());
+  const [flashingPostUserId, setFlashingPostUserId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!user) {
+      setOnlineUserIds(new Set());
+      return;
+    }
+
+    const channel = supabase.channel('profile-presence', { config: { presence: { key: user.id } } });
+    const updatePresence = () => {
+      const state = channel.presenceState<{ user_id?: string }>();
+      const ids = new Set<string>();
+      for (const entries of Object.values(state)) {
+        for (const entry of entries) {
+          if (entry.user_id) ids.add(entry.user_id);
+        }
+      }
+      setOnlineUserIds(ids);
+    };
+
+    channel.on('presence', { event: 'sync' }, updatePresence);
+    channel.on('presence', { event: 'join' }, updatePresence);
+    channel.on('presence', { event: 'leave' }, updatePresence);
+    channel.subscribe((status) => {
+      if (status === 'SUBSCRIBED' && document.visibilityState === 'visible') {
+        void channel.track({ user_id: user.id, online: true });
+      }
+    });
+
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        void channel.track({ user_id: user.id, online: true });
+      } else {
+        void channel.untrack();
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibility);
+    return () => {
+      document.removeEventListener('visibilitychange', handleVisibility);
+      void supabase.removeChannel(channel);
+    };
+  }, [user?.id]);
+
+  useEffect(() => {
+    const handleNewPost = (event: Event) => {
+      const userId = (event as CustomEvent<{ userId?: string }>).detail?.userId;
+      if (!userId) return;
+      setFlashingPostUserId(userId);
+      window.setTimeout(() => {
+        setFlashingPostUserId((current) => current === userId ? null : current);
+      }, 1800);
+    };
+    window.addEventListener('profile:new-post', handleNewPost);
+    return () => window.removeEventListener('profile:new-post', handleNewPost);
+  }, []);
+
+  const value = useMemo(() => ({ onlineUserIds, flashingPostUserId }), [onlineUserIds, flashingPostUserId]);
+  return <ProfilePresenceContext.Provider value={value}>{children}</ProfilePresenceContext.Provider>;
+}
+
+export function useProfilePresence() {
+  return useContext(ProfilePresenceContext);
+}

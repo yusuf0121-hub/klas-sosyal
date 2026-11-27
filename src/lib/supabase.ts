@@ -24,6 +24,9 @@ export type Profile = {
   is_admin: boolean;
   is_vip: boolean;
   theme_id: string | null;
+  profile_frame: 'normal' | 'gold' | 'silver' | 'rose-gold' | 'midnight';
+  profile_animations: boolean;
+  last_post_at: string | null;
   is_banned: boolean;
   ban_reason: string | null;
   banned_until: string | null;

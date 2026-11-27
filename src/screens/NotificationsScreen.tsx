@@ -86,7 +86,7 @@ export default function NotificationsScreen({ onProfileClick }: Props) {
               className="w-full flex items-center gap-3 p-3 bg-white rounded-xl border border-slate-100 shadow-sm hover:shadow-md hover:border-sky-200 transition-all text-left"
             >
               <div className="relative shrink-0">
-                <Avatar name={n.actor?.display_name ?? '?'} id={n.actor_id} url={n.actor?.avatar_url} size="md" />
+                <Avatar name={n.actor?.display_name ?? '?'} id={n.actor_id} url={n.actor?.avatar_url} profile={n.actor} size="md" />
                 <div className="absolute -bottom-1 -right-1 w-5 h-5 bg-white rounded-full flex items-center justify-center shadow-sm">
                   {iconFor(n.type)}
                 </div>

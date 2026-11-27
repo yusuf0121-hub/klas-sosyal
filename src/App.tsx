@@ -27,6 +27,7 @@ import type { Notification } from '@/lib/supabase';
 import { timeAgo } from '@/lib/utils';
 import Avatar from '@/components/Avatar';
 import NotificationPermissionCard from '@/components/NotificationPermissionCard';
+import { ProfilePresenceProvider } from '@/lib/ProfilePresenceProvider';
 
 /** Alt bardaki 3 sekmenin dışında kalan, tam ekran açılan alanlar. */
 type Overlay = 'create' | 'messages' | 'notifications' | 'tasks' | 'assistant' | 'groups' | 'admin' | 'settings' | 'location-map' | 'moderation' | 'discover' | 'live' | 'studio' | null;
@@ -310,7 +311,7 @@ function MainApp() {
                     className="w-full flex items-center gap-3 px-4 py-3 hover:bg-black/5 transition-colors text-left"
                     style={{ borderBottom: `1px solid ${cardBorder}` }}
                   >
-                    <Avatar name={n.actor?.display_name ?? '?'} id={n.actor_id} url={n.actor?.avatar_url} size="sm" />
+                    <Avatar name={n.actor?.display_name ?? '?'} id={n.actor_id} url={n.actor?.avatar_url} profile={n.actor} size="sm" />
                     <div className="flex-1 min-w-0">
                       <p className="text-sm truncate" style={{ color: textColor }}>
                         <span className="font-medium">{n.actor?.display_name}</span>{' '}
@@ -343,7 +344,9 @@ export default function App() {
   return (
     <AuthProvider>
       <ThemeProvider>
-        <MainApp />
+        <ProfilePresenceProvider>
+          <MainApp />
+        </ProfilePresenceProvider>
       </ThemeProvider>
     </AuthProvider>
   );

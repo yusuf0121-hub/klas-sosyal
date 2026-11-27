@@ -184,7 +184,7 @@ export default function GamesScreen({ onProfileClick }: Props) {
             onClick={() => onProfileClick(creator.id)}
             className="flex items-center gap-2 mb-4 group"
           >
-            <Avatar name={creator.display_name} id={creator.id} url={creator.avatar_url} size="sm" />
+            <Avatar name={creator.display_name} id={creator.id} url={creator.avatar_url} profile={creator} size="sm" />
             <div className="text-left">
               <p className="text-xs text-slate-400">Oyunu yapan</p>
               <p className="text-sm font-medium text-slate-700 group-hover:text-sky-500 transition-colors">{creator.display_name}</p>
@@ -242,7 +242,7 @@ export default function GamesScreen({ onProfileClick }: Props) {
           </button>
           {profile && (
             <button onClick={() => onProfileClick(user!.id)} className="shrink-0">
-              <Avatar name={profile.display_name} id={user!.id} url={profile.avatar_url} size="md" />
+              <Avatar name={profile.display_name} id={user!.id} url={profile.avatar_url} profile={profile} size="md" />
             </button>
           )}
         </div>

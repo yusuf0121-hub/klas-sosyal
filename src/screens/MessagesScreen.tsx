@@ -225,7 +225,7 @@ export default function MessagesScreen({ onChatOpenChange }: Props) {
                     <Users className="w-6 h-6 text-white" />
                   </div>
                 ) : (
-                  <Avatar name={name} id={member?.id ?? ''} url={member?.avatar_url} size="lg" />
+                  <Avatar name={name} id={member?.id ?? ''} url={member?.avatar_url} profile={member} size="lg" />
                 )}
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center justify-between">
@@ -267,7 +267,7 @@ export default function MessagesScreen({ onChatOpenChange }: Props) {
                     onClick={() => openDMWith(f)}
                     className="w-full flex items-center gap-3 p-3 hover:bg-slate-50 rounded-xl transition-colors text-left"
                   >
-                    <Avatar name={f.display_name} id={f.id} url={f.avatar_url} size="md" />
+                    <Avatar name={f.display_name} id={f.id} url={f.avatar_url} profile={f} size="md" />
                     <div className="flex-1 min-w-0">
                       <p className="font-medium text-slate-900 text-sm truncate">{f.display_name}</p>
                       {f.bio && <p className="text-xs text-slate-400 truncate">{f.bio}</p>}
@@ -313,7 +313,7 @@ export default function MessagesScreen({ onChatOpenChange }: Props) {
                       selectedMembers.includes(f.id) ? 'bg-emerald-50 border border-emerald-200' : 'hover:bg-slate-50'
                     }`}
                   >
-                    <Avatar name={f.display_name} id={f.id} url={f.avatar_url} size="md" />
+                    <Avatar name={f.display_name} id={f.id} url={f.avatar_url} profile={f} size="md" />
                     <div className="flex-1 min-w-0">
                       <p className="font-medium text-slate-900 text-sm truncate">{f.display_name}</p>
                     </div>
