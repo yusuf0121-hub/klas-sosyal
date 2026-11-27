@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useAuth } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
 
@@ -16,6 +16,7 @@ export function ProfilePresenceProvider({ children }: { children: ReactNode }) {
   const { user } = useAuth();
   const [onlineUserIds, setOnlineUserIds] = useState<ReadonlySet<string>>(new Set());
   const [flashingPostUserId, setFlashingPostUserId] = useState<string | null>(null);
+  const flashTimeoutRef = useRef<number | null>(null);
 
   useEffect(() => {
     if (!user) {
@@ -62,13 +63,18 @@ export function ProfilePresenceProvider({ children }: { children: ReactNode }) {
     const handleNewPost = (event: Event) => {
       const userId = (event as CustomEvent<{ userId?: string }>).detail?.userId;
       if (!userId) return;
+      if (flashTimeoutRef.current !== null) window.clearTimeout(flashTimeoutRef.current);
       setFlashingPostUserId(userId);
-      window.setTimeout(() => {
+      flashTimeoutRef.current = window.setTimeout(() => {
         setFlashingPostUserId((current) => current === userId ? null : current);
+        flashTimeoutRef.current = null;
       }, 1800);
     };
     window.addEventListener('profile:new-post', handleNewPost);
-    return () => window.removeEventListener('profile:new-post', handleNewPost);
+    return () => {
+      window.removeEventListener('profile:new-post', handleNewPost);
+      if (flashTimeoutRef.current !== null) window.clearTimeout(flashTimeoutRef.current);
+    };
   }, []);
 
   const value = useMemo(() => ({ onlineUserIds, flashingPostUserId }), [onlineUserIds, flashingPostUserId]);

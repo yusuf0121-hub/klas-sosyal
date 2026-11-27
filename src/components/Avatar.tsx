@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { initials, avatarColor } from '@/lib/utils';
 import type { Profile } from '@/lib/supabase';
 import { useProfilePresence } from '@/lib/ProfilePresenceProvider';
@@ -25,8 +26,18 @@ export default function Avatar({ name, id, url, size = 'md', profile, storyCount
   const animationsEnabled = profile?.profile_animations !== false;
   const isOnline = onlineUserIds.has(id);
   const postTime = profile?.last_post_at ? new Date(profile.last_post_at).getTime() : 0;
-  const showNewTag = postTime > 0 && Date.now() - postTime < 24 * 60 * 60 * 1000;
+  const [showNewTag, setShowNewTag] = useState(() => postTime > 0 && postTime <= Date.now() && Date.now() - postTime < 24 * 60 * 60 * 1000);
   const isFlashing = flashingPostUserId === id;
+
+  useEffect(() => {
+    const expiresAt = postTime + 24 * 60 * 60 * 1000;
+    const remaining = expiresAt - Date.now();
+    const isRecent = postTime > 0 && postTime <= Date.now() && remaining > 0;
+    setShowNewTag(isRecent);
+    if (!isRecent) return;
+    const timeoutId = window.setTimeout(() => setShowNewTag(false), remaining);
+    return () => window.clearTimeout(timeoutId);
+  }, [postTime]);
   const segments = Math.max(1, Math.min(storyCount, 8));
   const angle = 360 / segments;
   const storyGradient = Array.from({ length: segments }, (_, index) => {
