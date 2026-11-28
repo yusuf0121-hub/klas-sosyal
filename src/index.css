@@ -235,6 +235,7 @@ html, body {
 @keyframes avatar-online-glow { 0%, 100% { box-shadow: 0 0 0 2px rgba(50,185,130,.12); } 50% { box-shadow: 0 0 0 4px rgba(50,185,130,.26); } }
 @keyframes avatar-post-flash { 0% { box-shadow: 0 0 0 0 rgba(198,161,91,0); } 25% { box-shadow: 0 0 0 5px rgba(198,161,91,.55), 0 0 15px rgba(198,161,91,.38); } 100% { box-shadow: 0 0 0 0 rgba(198,161,91,0); } }
 @media (prefers-reduced-motion: reduce) { .avatar-online-dot, .avatar-new-post-flash { animation: none !important; } }
+.reduce-motion .avatar-online-dot, .reduce-motion .avatar-new-post-flash { animation: none !important; }
 
 /* Hide scrollbar */
 .no-scrollbar::-webkit-scrollbar { display: none; }

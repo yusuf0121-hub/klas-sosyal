@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { initials, avatarColor } from '@/lib/utils';
 import type { Profile } from '@/lib/supabase';
 import { useProfilePresence } from '@/lib/ProfilePresenceProvider';
+import { useTheme } from '@/lib/ThemeProvider';
 
 type Props = {
   name: string;
@@ -22,8 +23,9 @@ const SIZES = {
 
 export default function Avatar({ name, id, url, size = 'md', profile, storyCount = 0, storySeen = false }: Props) {
   const { onlineUserIds, flashingPostUserId } = useProfilePresence();
+  const { reduceMotion } = useTheme();
   const frame = profile?.profile_frame ?? 'normal';
-  const animationsEnabled = profile?.profile_animations !== false;
+  const animationsEnabled = profile?.profile_animations !== false && !reduceMotion;
   const isOnline = onlineUserIds.has(id);
   const postTime = profile?.last_post_at ? new Date(profile.last_post_at).getTime() : 0;
   const [showNewTag, setShowNewTag] = useState(() => postTime > 0 && postTime <= Date.now() && Date.now() - postTime < 24 * 60 * 60 * 1000);
@@ -55,8 +57,11 @@ export default function Avatar({ name, id, url, size = 'md', profile, storyCount
         ) : (
           <span className={`${avatarColor(id)} flex h-full w-full items-center justify-center rounded-full font-bold text-white ${SIZES[size].split(' ')[2]}`}>{initials(name)}</span>
         )}
-        {isOnline && <span className="avatar-online-dot" aria-label="Çevrimiçi" title="Çevrimiçi" />}
-        {showNewTag && <span className="avatar-new-tag">YENİ</span>}
+        {isOnline && <>
+          <span className="avatar-online-dot" aria-hidden="true" title="Çevrimiçi" />
+          <span className="sr-only">Çevrimiçi</span>
+        </>}
+        {showNewTag && <span className="avatar-new-tag" role="img" aria-label="Son 24 saatte gönderi paylaştı">YENİ</span>}
       </span>
     </span>
   );

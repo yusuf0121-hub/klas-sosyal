@@ -25,7 +25,10 @@ export function ProfilePresenceProvider({ children }: { children: ReactNode }) {
     }
 
     const channel = supabase.channel('profile-presence', { config: { presence: { key: user.id } } });
+    let active = true;
+    let subscribed = false;
     const updatePresence = () => {
+      if (!active) return;
       const state = channel.presenceState<{ user_id?: string }>();
       const ids = new Set<string>();
       for (const entries of Object.values(state)) {
@@ -40,12 +43,17 @@ export function ProfilePresenceProvider({ children }: { children: ReactNode }) {
     channel.on('presence', { event: 'join' }, updatePresence);
     channel.on('presence', { event: 'leave' }, updatePresence);
     channel.subscribe((status) => {
-      if (status === 'SUBSCRIBED' && document.visibilityState === 'visible') {
+      if (!active) return;
+      subscribed = status === 'SUBSCRIBED';
+      if (subscribed && document.visibilityState === 'visible') {
         void channel.track({ user_id: user.id, online: true });
+      } else if (!subscribed) {
+        setOnlineUserIds(new Set());
       }
     });
 
     const handleVisibility = () => {
+      if (!subscribed) return;
       if (document.visibilityState === 'visible') {
         void channel.track({ user_id: user.id, online: true });
       } else {
@@ -54,6 +62,8 @@ export function ProfilePresenceProvider({ children }: { children: ReactNode }) {
     };
     document.addEventListener('visibilitychange', handleVisibility);
     return () => {
+      active = false;
+      subscribed = false;
       document.removeEventListener('visibilitychange', handleVisibility);
       void supabase.removeChannel(channel);
     };
