@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { AuthProvider, useAuth } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
 import { useBadgeChecker } from '@/hooks/useBadges';
@@ -18,6 +18,10 @@ import DailyTasksScreen from '@/screens/DailyTasksScreen';
 import SocialHubScreen from '@/screens/SocialHubScreen';
 import LiveRoomScreen from '@/screens/LiveRoomScreen';
 import CreatorStudioScreen from '@/screens/CreatorStudioScreen';
+import { parseKlasWebPath } from '@/types/klas-web';
+
+const KlasWebScreen = lazy(() => import('@/screens/KlasWebScreen'));
+const KlasWebPublicSiteScreen = lazy(() => import('@/screens/KlasWebPublicSiteScreen'));
 import PersonalAssistant from '@/components/PersonalAssistant';
 import BottomNav, { type Tab } from '@/components/BottomNav';
 import AppHeader from '@/components/AppHeader';
@@ -30,7 +34,7 @@ import NotificationPermissionCard from '@/components/NotificationPermissionCard'
 import { ProfilePresenceProvider } from '@/lib/ProfilePresenceProvider';
 
 /** Alt bardaki 3 sekmenin dışında kalan, tam ekran açılan alanlar. */
-type Overlay = 'create' | 'messages' | 'notifications' | 'tasks' | 'assistant' | 'groups' | 'admin' | 'settings' | 'location-map' | 'moderation' | 'discover' | 'live' | 'studio' | null;
+type Overlay = 'create' | 'messages' | 'notifications' | 'tasks' | 'assistant' | 'groups' | 'admin' | 'settings' | 'location-map' | 'moderation' | 'discover' | 'live' | 'studio' | 'web' | null;
 
 const OVERLAY_TITLES: Record<Exclude<Overlay, null>, string> = {
   create: 'Yeni Gönderi',
@@ -46,6 +50,7 @@ const OVERLAY_TITLES: Record<Exclude<Overlay, null>, string> = {
   discover: 'Keşfet Merkezi',
   live: 'Canlı Yayın',
   studio: 'İçerik Üretici Stüdyosu',
+  web: 'Klas Web',
 };
 
 function MainApp() {
@@ -56,6 +61,7 @@ function MainApp() {
 
   const [tab, setTab] = useState<Tab>('home');
   const [overlay, setOverlay] = useState<Overlay>(null);
+  const [webInitialAddress, setWebInitialAddress] = useState<string>();
   const [createInitialContent, setCreateInitialContent] = useState('');
   const [viewingProfile, setViewingProfile] = useState<string | null>(null);
   const [unreadCount, setUnreadCount] = useState(0);
@@ -171,10 +177,16 @@ function MainApp() {
     setOverlay(next);
   }, []);
 
+  const openKlasWeb = useCallback((address?: string) => {
+    setWebInitialAddress(address);
+    openOverlay('web');
+  }, [openOverlay]);
+
   const closeOverlay = useCallback(() => {
     setOverlay(null);
     setChatOpen(false);
     setCreateInitialContent('');
+    setWebInitialAddress(undefined);
   }, []);
 
   const createWithPrompt = useCallback((prompt: string) => {
@@ -210,7 +222,7 @@ function MainApp() {
 
   if (!user) return <AuthScreen />;
 
-  const showChrome = !chatOpen;
+  const showChrome = !chatOpen && overlay !== 'web';
   const currentUserId = user.id;
 
   /** Alt bar + üst header her zaman aynı yerde durur, sadece içerik değişir. */
@@ -218,7 +230,7 @@ function MainApp() {
     if (overlay) {
       return (
         <>
-          {overlay !== 'messages' && (
+          {overlay !== 'messages' && overlay !== 'web' && (
             <div className="max-w-xl mx-auto flex items-center gap-3 px-4 pt-4">
               <button
                 onClick={closeOverlay}
@@ -244,6 +256,7 @@ function MainApp() {
           {overlay === 'discover' && <DiscoveryHubScreen onClose={closeOverlay} onTasksClick={() => openOverlay('tasks')} />}
           {overlay === 'live' && <LiveRoomScreen onClose={closeOverlay} />}
           {overlay === 'studio' && <CreatorStudioScreen onClose={closeOverlay} />}
+          {overlay === 'web' && <Suspense fallback={<div className="px-4 py-10 text-center text-sm" style={{ color: subtextColor }}>Klas Web açılıyor…</div>}><KlasWebScreen onClose={closeOverlay} initialAddress={webInitialAddress} /></Suspense>}
         </>
       );
     }
@@ -259,7 +272,7 @@ function MainApp() {
     }
 
     if (tab === 'home') return <><NotificationPermissionCard /><HomeScreen onProfileClick={openProfile} onCreateClick={() => openOverlay('create')} onCreateWithPrompt={createWithPrompt} onDiscoverClick={() => handleTabChange('search')} onLiveClick={() => openOverlay('live')} /></>;
-    if (tab === 'search') return <SearchScreen onProfileClick={openProfile} />;
+    if (tab === 'search') return <SearchScreen onProfileClick={openProfile} onOpenKlasWeb={openKlasWeb} />;
     return (
       <ProfileScreen
         userId={currentUserId}
@@ -283,6 +296,7 @@ function MainApp() {
           onTasksClick={() => (overlay === 'tasks' ? closeOverlay() : openOverlay('tasks'))}
           onAssistantClick={() => (overlay === 'assistant' ? closeOverlay() : openOverlay('assistant'))}
           onGroupsClick={() => (overlay === 'groups' ? closeOverlay() : openOverlay('groups'))}
+          onWebClick={() => openKlasWeb()}
         />
       )}
 
@@ -341,6 +355,9 @@ function MainApp() {
 }
 
 export default function App() {
+  const publicSite = parseKlasWebPath(window.location.pathname);
+  if (publicSite) return <Suspense fallback={<main className="flex min-h-screen items-center justify-center bg-white text-sm text-slate-500">Klas Web sayfası yükleniyor…</main>}><KlasWebPublicSiteScreen slug={publicSite.slug} suffix={publicSite.suffix} /></Suspense>;
+
   return (
     <AuthProvider>
       <ThemeProvider>
