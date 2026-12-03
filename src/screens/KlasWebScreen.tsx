@@ -141,11 +141,12 @@ function KlasSiteCard({ site, onOpen, onEdit, onOpenEditor, onPublish, cardBg, c
   </article>;
 }
 
-export default function KlasWebScreen({ onClose, initialAddress }: { onClose: () => void; initialAddress?: string }) {
+export default function KlasWebScreen({ onClose, initialAddress, initialDocument }: { onClose: () => void; initialAddress?: string; initialDocument?: KlasWebDocument }) {
   const { user, profile } = useAuth();
   const { cardBg, cardBorder, textColor, subtextColor } = useTheme();
   const isVip = profile?.is_vip === true;
-  const [section, setSection] = useState<Section>(initialAddress ? 'browser' : 'discover');
+  const [section, setSection] = useState<Section>(initialDocument ? 'create' : initialAddress ? 'browser' : 'discover');
+  const [pendingInitialDocument, setPendingInitialDocument] = useState<KlasWebDocument | null>(initialDocument ?? null);
   const [selectedSite, setSelectedSite] = useState<KlasWebSite | null>(null);
   const selectedSiteRef = useRef<KlasWebSite | null>(null);
   const builderRef = useRef<HTMLIFrameElement>(null);
@@ -164,8 +165,8 @@ export default function KlasWebScreen({ onClose, initialAddress }: { onClose: ()
   const [browserStack, setBrowserStack] = useState<string[]>(initialBrowserUrl ? [initialBrowserUrl] : []);
   const [browserIndex, setBrowserIndex] = useState(initialBrowserUrl ? 0 : -1);
   const [reloadKey, setReloadKey] = useState(0);
-  const [siteTitle, setSiteTitle] = useState('Yeni web sitesi');
-  const [siteSlug, setSiteSlug] = useState('yeni-web-sitesi');
+  const [siteTitle, setSiteTitle] = useState(() => initialDocument?.title ?? 'Yeni web sitesi');
+  const [siteSlug, setSiteSlug] = useState(() => titleToSlug(initialDocument?.title ?? 'Yeni web sitesi'));
   const [siteSuffix, setSiteSuffix] = useState<KlasWebSuffix>('kls');
   const [template, setTemplate] = useState<'minimal' | 'portfolio' | 'studio'>('minimal');
   const [editingSite, setEditingSite] = useState<KlasWebSite | null>(null);
@@ -360,6 +361,7 @@ export default function KlasWebScreen({ onClose, initialAddress }: { onClose: ()
   }
 
   function startNewSite() {
+    setPendingInitialDocument(null);
     setEditingSite(null);
     setSiteTitle('Yeni web sitesi');
     setSiteSlug('yeni-web-sitesi');
@@ -388,7 +390,7 @@ export default function KlasWebScreen({ onClose, initialAddress }: { onClose: ()
     }
     setFormBusy(true);
     setFormError('');
-    const document = editingSite?.document ?? makeDocument(siteTitle.trim(), template);
+    const document = editingSite?.document ?? pendingInitialDocument ?? makeDocument(siteTitle.trim(), template);
     document.title = siteTitle.trim().slice(0, 48);
     try {
       const saved = await saveKlasSite({
@@ -400,6 +402,7 @@ export default function KlasWebScreen({ onClose, initialAddress }: { onClose: ()
         published: editingSite?.published ?? false,
       });
       await mutateSites();
+      setPendingInitialDocument(null);
       if (editingSite) {
         setSection('domains');
       } else {
@@ -570,7 +573,7 @@ export default function KlasWebScreen({ onClose, initialAddress }: { onClose: ()
         <label className="flex flex-col gap-1.5 text-sm font-medium" style={{ color: textColor }}>Site adı<input required maxLength={48} value={siteTitle} onChange={(event) => { setSiteTitle(event.target.value); if (!editingSite) setSiteSlug(titleToSlug(event.target.value)); }} className="rounded-xl border bg-transparent px-3 py-2.5 outline-none focus:ring-2 focus:ring-sky-500" style={{ borderColor: cardBorder }} /></label>
         <label className="flex flex-col gap-1.5 text-sm font-medium" style={{ color: textColor }}>Takma ad<input required minLength={2} maxLength={48} value={siteSlug} onChange={(event) => setSiteSlug(titleToSlug(event.target.value))} className="rounded-xl border bg-transparent px-3 py-2.5 outline-none focus:ring-2 focus:ring-sky-500" style={{ borderColor: cardBorder }} /><span className="text-xs font-normal" style={{ color: subtextColor }}>Önizleme: {siteSlug || 'siteadi'}.klas.{siteSuffix}</span></label>
         <fieldset className="flex flex-col gap-2"><legend className="text-sm font-medium" style={{ color: textColor }}>Klas uzantısı</legend><div className="grid grid-cols-2 gap-2 sm:grid-cols-3">{suffixOptions.map((option) => <button key={option.value} type="button" disabled={option.premium && !isVip} onClick={() => setSiteSuffix(option.value)} aria-pressed={siteSuffix === option.value} className={`flex min-h-11 items-center justify-between gap-2 rounded-xl border px-3 text-sm ${siteSuffix === option.value ? 'border-slate-900 bg-slate-900 text-white' : ''} disabled:cursor-not-allowed disabled:opacity-40`} style={siteSuffix === option.value ? undefined : { borderColor: cardBorder, color: subtextColor }}><span>.{option.value}</span>{option.premium && <span className="text-[10px] font-semibold">VIP</span>}</button>)}</div><p className="text-xs leading-relaxed" style={{ color: subtextColor }}>Takma adlar Klas Web içinde ayrılmıştır; DNS, gerçek alan adı kaydı veya ödeme işlemi yapılmaz.</p></fieldset>
-        {!editingSite && <fieldset className="flex flex-col gap-2"><legend className="text-sm font-medium" style={{ color: textColor }}>Başlangıç tasarımı</legend><div className="grid gap-2 sm:grid-cols-3">{([{ value: 'minimal', title: 'Minimal', vip: false }, { value: 'portfolio', title: 'Portfolyo', vip: false }, { value: 'studio', title: 'Studio', vip: true }] as const).map((item) => <button key={item.value} type="button" disabled={item.vip && !isVip} onClick={() => setTemplate(item.value)} aria-pressed={template === item.value} className={`min-h-16 rounded-xl border px-3 text-left ${template === item.value ? 'border-slate-900 bg-slate-900 text-white' : ''} disabled:cursor-not-allowed disabled:opacity-40`} style={template === item.value ? undefined : { borderColor: cardBorder, color: textColor }}><span className="block text-sm font-semibold">{item.title}</span>{item.vip && <span className="mt-1 block text-[10px] font-semibold">VIP şablonu</span>}</button>)}</div></fieldset>}
+        {!editingSite && !pendingInitialDocument && <fieldset className="flex flex-col gap-2"><legend className="text-sm font-medium" style={{ color: textColor }}>Başlangıç tasarımı</legend><div className="grid gap-2 sm:grid-cols-3">{([{ value: 'minimal', title: 'Minimal', vip: false }, { value: 'portfolio', title: 'Portfolyo', vip: false }, { value: 'studio', title: 'Studio', vip: true }] as const).map((item) => <button key={item.value} type="button" disabled={item.vip && !isVip} onClick={() => setTemplate(item.value)} aria-pressed={template === item.value} className={`min-h-16 rounded-xl border px-3 text-left ${template === item.value ? 'border-slate-900 bg-slate-900 text-white' : ''} disabled:cursor-not-allowed disabled:opacity-40`} style={template === item.value ? undefined : { borderColor: cardBorder, color: textColor }}><span className="block text-sm font-semibold">{item.title}</span>{item.vip && <span className="mt-1 block text-[10px] font-semibold">VIP şablonu</span>}</button>)}</div></fieldset>}
         {formError && <p className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700" role="alert">{formError}</p>}
         <button type="submit" disabled={formBusy || (!editingSite && !canCreateAnother)} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 text-sm font-semibold text-white disabled:opacity-50">{formBusy ? 'Kaydediliyor…' : editingSite ? 'Takma adı kaydet' : 'Site oluştur'}</button>
       </form>

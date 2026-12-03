@@ -18,7 +18,7 @@ import DailyTasksScreen from '@/screens/DailyTasksScreen';
 import SocialHubScreen from '@/screens/SocialHubScreen';
 import LiveRoomScreen from '@/screens/LiveRoomScreen';
 import CreatorStudioScreen from '@/screens/CreatorStudioScreen';
-import { parseKlasWebPath } from '@/types/klas-web';
+import { parseKlasWebPath, type KlasWebDocument } from '@/types/klas-web';
 
 const KlasWebScreen = lazy(() => import('@/screens/KlasWebScreen'));
 const KlasWebPublicSiteScreen = lazy(() => import('@/screens/KlasWebPublicSiteScreen'));
@@ -62,6 +62,7 @@ function MainApp() {
   const [tab, setTab] = useState<Tab>('home');
   const [overlay, setOverlay] = useState<Overlay>(null);
   const [webInitialAddress, setWebInitialAddress] = useState<string>();
+  const [webInitialDocument, setWebInitialDocument] = useState<KlasWebDocument>();
   const [createInitialContent, setCreateInitialContent] = useState('');
   const [viewingProfile, setViewingProfile] = useState<string | null>(null);
   const [unreadCount, setUnreadCount] = useState(0);
@@ -178,7 +179,14 @@ function MainApp() {
   }, []);
 
   const openKlasWeb = useCallback((address?: string) => {
+    setWebInitialDocument(undefined);
     setWebInitialAddress(address);
+    openOverlay('web');
+  }, [openOverlay]);
+
+  const openKlasWebWithDocument = useCallback((document: KlasWebDocument) => {
+    setWebInitialAddress(undefined);
+    setWebInitialDocument(document);
     openOverlay('web');
   }, [openOverlay]);
 
@@ -187,6 +195,7 @@ function MainApp() {
     setChatOpen(false);
     setCreateInitialContent('');
     setWebInitialAddress(undefined);
+    setWebInitialDocument(undefined);
   }, []);
 
   const createWithPrompt = useCallback((prompt: string) => {
@@ -247,7 +256,7 @@ function MainApp() {
           {overlay === 'messages' && <MessagesScreen onChatOpenChange={setChatOpen} />}
           {overlay === 'notifications' && <NotificationsScreen onProfileClick={openProfile} />}
           {overlay === 'tasks' && <DailyTasksScreen onClose={closeOverlay} />}
-          {overlay === 'assistant' && <PersonalAssistant displayName={profile?.display_name ?? undefined} />}
+          {overlay === 'assistant' && <PersonalAssistant displayName={profile?.display_name ?? undefined} onCreateWebsite={openKlasWebWithDocument} />}
           {overlay === 'groups' && <SocialHubScreen />}
           {overlay === 'admin' && profile?.is_admin && <AdminScreen onBack={closeOverlay} />}
           {overlay === 'settings' && <SettingsScreen onClose={closeOverlay} onLocationMap={() => openOverlay('location-map')} onModeration={() => openOverlay('moderation')} onStudio={() => openOverlay('studio')} />}
@@ -256,7 +265,7 @@ function MainApp() {
           {overlay === 'discover' && <DiscoveryHubScreen onClose={closeOverlay} onTasksClick={() => openOverlay('tasks')} />}
           {overlay === 'live' && <LiveRoomScreen onClose={closeOverlay} />}
           {overlay === 'studio' && <CreatorStudioScreen onClose={closeOverlay} />}
-          {overlay === 'web' && <Suspense fallback={<div className="px-4 py-10 text-center text-sm" style={{ color: subtextColor }}>Klas Web açılıyor…</div>}><KlasWebScreen onClose={closeOverlay} initialAddress={webInitialAddress} /></Suspense>}
+          {overlay === 'web' && <Suspense fallback={<div className="px-4 py-10 text-center text-sm" style={{ color: subtextColor }}>Klas Web açılıyor…</div>}><KlasWebScreen onClose={closeOverlay} initialAddress={webInitialAddress} initialDocument={webInitialDocument} /></Suspense>}
         </>
       );
     }
