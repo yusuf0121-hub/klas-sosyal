@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
-import { Check, Lock, Crown, Coins, X, Search } from 'lucide-react';
+import { Check, Lock, Crown, X, Search } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/lib/auth';
 import { useTheme } from '@/lib/ThemeProvider';
-import { ALL_THEMES, THEME_CATEGORIES, themeToCss, getThemeById, type Theme } from '@/lib/themes';
+import { ALL_THEMES, THEME_CATEGORIES, themeToCss, type Theme } from '@/lib/themes';
 import { Coin } from '@/lib/customIcons';
 
 export default function ThemesScreen() {

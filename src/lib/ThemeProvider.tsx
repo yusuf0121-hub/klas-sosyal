@@ -38,23 +38,6 @@ const LIGHT: ThemeContextValue = {
   navInactive: '#94a3b8',
 };
 
-const DARK: ThemeContextValue = {
-  theme: undefined,
-  isDark: true,
-  textColor: '#f1f5f9',
-  subtextColor: '#94a3b8',
-  cardBg: '#1e293b',
-  cardBorder: '#334155',
-  inputBg: '#1e293b',
-  inputBorder: '#475569',
-  rawBg: '#0f172a',
-  reduceMotion: false,
-  setReduceMotion: () => {},
-  navBg: 'rgba(15, 23, 42, 0.9)',
-  navBorder: 'rgba(51, 65, 85, 0.5)',
-  navInactive: '#94a3b8',
-};
-
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const { profile } = useAuth();
   const [theme, setTheme] = useState<Theme | undefined>(undefined);
@@ -135,6 +118,8 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   );
 }
 
+// Context modules intentionally export their matching consumer hook.
+// eslint-disable-next-line react-refresh/only-export-components
 export function useTheme() {
   const ctx = useContext(ThemeContext);
   if (!ctx) throw new Error('useTheme must be used within ThemeProvider');

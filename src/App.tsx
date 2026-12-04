@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { AuthProvider, useAuth } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
 import { useBadgeChecker } from '@/hooks/useBadges';
@@ -18,6 +18,12 @@ import DailyTasksScreen from '@/screens/DailyTasksScreen';
 import SocialHubScreen from '@/screens/SocialHubScreen';
 import LiveRoomScreen from '@/screens/LiveRoomScreen';
 import CreatorStudioScreen from '@/screens/CreatorStudioScreen';
+import { parseKlasWebPath, type KlasWebDocument, type KlasWebInitialSection } from '@/types/klas-web';
+import type { KlasService } from '@/types/klas-services';
+import KlasServicesCenterScreen from '@/screens/KlasServicesCenterScreen';
+
+const KlasWebScreen = lazy(() => import('@/screens/KlasWebScreen'));
+const KlasWebPublicSiteScreen = lazy(() => import('@/screens/KlasWebPublicSiteScreen'));
 import PersonalAssistant from '@/components/PersonalAssistant';
 import BottomNav, { type Tab } from '@/components/BottomNav';
 import AppHeader from '@/components/AppHeader';
@@ -27,9 +33,10 @@ import type { Notification } from '@/lib/supabase';
 import { timeAgo } from '@/lib/utils';
 import Avatar from '@/components/Avatar';
 import NotificationPermissionCard from '@/components/NotificationPermissionCard';
+import { ProfilePresenceProvider } from '@/lib/ProfilePresenceProvider';
 
 /** Alt bardaki 3 sekmenin dışında kalan, tam ekran açılan alanlar. */
-type Overlay = 'create' | 'messages' | 'notifications' | 'tasks' | 'assistant' | 'groups' | 'admin' | 'settings' | 'location-map' | 'moderation' | 'discover' | 'live' | 'studio' | null;
+type Overlay = 'create' | 'messages' | 'notifications' | 'tasks' | 'assistant' | 'groups' | 'admin' | 'settings' | 'location-map' | 'moderation' | 'discover' | 'live' | 'studio' | 'web' | 'services' | null;
 
 const OVERLAY_TITLES: Record<Exclude<Overlay, null>, string> = {
   create: 'Yeni Gönderi',
@@ -45,6 +52,8 @@ const OVERLAY_TITLES: Record<Exclude<Overlay, null>, string> = {
   discover: 'Keşfet Merkezi',
   live: 'Canlı Yayın',
   studio: 'İçerik Üretici Stüdyosu',
+  web: 'Klas Web',
+  services: 'Klas Merkezi',
 };
 
 function MainApp() {
@@ -54,7 +63,12 @@ function MainApp() {
   const { checkAndAward } = useBadgeChecker();
 
   const [tab, setTab] = useState<Tab>('home');
-  const [overlay, setOverlay] = useState<Overlay>(null);
+  const [overlay, setOverlay] = useState<Overlay>(() => window.location.pathname === '/klas-merkezi' ? 'services' : null);
+  const [serviceInitialKey, setServiceInitialKey] = useState<string | undefined>(() => new URLSearchParams(window.location.search).get('service') ?? undefined);
+  const [webInitialAddress, setWebInitialAddress] = useState<string>();
+  const [webInitialSection, setWebInitialSection] = useState<KlasWebInitialSection>();
+  const [webInitialDocument, setWebInitialDocument] = useState<KlasWebDocument>();
+  const [createInitialContent, setCreateInitialContent] = useState('');
   const [viewingProfile, setViewingProfile] = useState<string | null>(null);
   const [unreadCount, setUnreadCount] = useState(0);
   const [unreadMessages, setUnreadMessages] = useState(0);
@@ -161,6 +175,7 @@ function MainApp() {
 
   const openOverlay = useCallback((next: Exclude<Overlay, null>) => {
     setViewingProfile(null);
+    if (window.location.pathname === '/klas-merkezi') window.history.replaceState({ klasSosyal: true }, '', '/');
     if (next === 'notifications') {
       setUnreadCount(0);
       setShowNotifPanel(false);
@@ -169,13 +184,48 @@ function MainApp() {
     setOverlay(next);
   }, []);
 
+  const openKlasWeb = useCallback((address?: string, initialSection?: KlasWebInitialSection) => {
+    setWebInitialDocument(undefined);
+    setWebInitialAddress(address);
+    setWebInitialSection(initialSection);
+    openOverlay('web');
+  }, [openOverlay]);
+
+  const openKlasWebWithDocument = useCallback((document: KlasWebDocument) => {
+    setWebInitialAddress(undefined);
+    setWebInitialSection(undefined);
+    setWebInitialDocument(document);
+    openOverlay('web');
+  }, [openOverlay]);
+
+  const openServicesCenter = useCallback((initialServiceKey?: string) => {
+    setServiceInitialKey(initialServiceKey);
+    const nextPath = initialServiceKey ? `/klas-merkezi?service=${encodeURIComponent(initialServiceKey)}` : '/klas-merkezi';
+    if (window.location.pathname === '/klas-merkezi') window.history.replaceState({ klasSosyal: true, view: 'services' }, '', nextPath);
+    else window.history.pushState({ klasSosyal: true, view: 'services' }, '', nextPath);
+    setViewingProfile(null);
+    setChatOpen(false);
+    setOverlay('services');
+  }, []);
+
   const closeOverlay = useCallback(() => {
     setOverlay(null);
+    if (overlay === 'services' && window.location.pathname === '/klas-merkezi') window.history.replaceState({ klasSosyal: true }, '', '/');
     setChatOpen(false);
-  }, []);
+    setCreateInitialContent('');
+    setWebInitialAddress(undefined);
+    setWebInitialSection(undefined);
+    setWebInitialDocument(undefined);
+  }, [overlay]);
+
+  const createWithPrompt = useCallback((prompt: string) => {
+    setCreateInitialContent(prompt);
+    openOverlay('create');
+  }, [openOverlay]);
 
   const handleTabChange = useCallback((next: Tab) => {
     setOverlay(null);
+    if (window.location.pathname === '/klas-merkezi') window.history.replaceState({ klasSosyal: true }, '', '/');
     setChatOpen(false);
     setViewingProfile(null);
     setTab(next);
@@ -183,9 +233,36 @@ function MainApp() {
 
   const openProfile = useCallback((id: string) => {
     setOverlay(null);
+    if (window.location.pathname === '/klas-merkezi') window.history.replaceState({ klasSosyal: true }, '', '/');
     setChatOpen(false);
     setViewingProfile(id);
   }, []);
+
+  const openKlasService = useCallback((service: KlasService) => {
+    if (service.status !== 'available' || service.route_target === 'planned') {
+      openServicesCenter(service.service_key);
+      return;
+    }
+    switch (service.route_target) {
+      case 'home': handleTabChange('home'); break;
+      case 'search': handleTabChange('search'); break;
+      case 'profile': openProfile(user!.id); break;
+      case 'settings': openOverlay('settings'); break;
+      case 'messages': openOverlay('messages'); break;
+      case 'groups': openOverlay('groups'); break;
+      case 'live': openOverlay('live'); break;
+      case 'assistant': openOverlay('assistant'); break;
+      case 'create': openOverlay('create'); break;
+      case 'moderation': openOverlay('moderation'); break;
+      case 'web': {
+        const section: KlasWebInitialSection = service.service_key === 'siteolustur' ? 'create' : service.service_key === 'sitelerim' ? 'sites' : service.service_key === 'yayinla' ? 'domains' : 'discover';
+        openKlasWeb(undefined, section);
+        break;
+      }
+      case 'services-center': openServicesCenter(service.service_key); break;
+      default: openServicesCenter(service.service_key);
+    }
+  }, [handleTabChange, openKlasWeb, openOverlay, openProfile, openServicesCenter, user]);
 
   if (loading) {
     return (
@@ -202,7 +279,7 @@ function MainApp() {
 
   if (!user) return <AuthScreen />;
 
-  const showChrome = !chatOpen;
+  const showChrome = !chatOpen && overlay !== 'web';
   const currentUserId = user.id;
 
   /** Alt bar + üst header her zaman aynı yerde durur, sadece içerik değişir. */
@@ -210,7 +287,7 @@ function MainApp() {
     if (overlay) {
       return (
         <>
-          {overlay !== 'messages' && (
+          {overlay !== 'messages' && overlay !== 'web' && (
             <div className="max-w-xl mx-auto flex items-center gap-3 px-4 pt-4">
               <button
                 onClick={closeOverlay}
@@ -223,11 +300,11 @@ function MainApp() {
               <h1 className="text-xl font-bold" style={{ color: textColor }}>{OVERLAY_TITLES[overlay]}</h1>
             </div>
           )}
-          {overlay === 'create' && <CreatePostScreen onPosted={() => { closeOverlay(); setTab('home'); }} />}
+          {overlay === 'create' && <CreatePostScreen initialContent={createInitialContent} onPosted={() => { closeOverlay(); setTab('home'); }} />}
           {overlay === 'messages' && <MessagesScreen onChatOpenChange={setChatOpen} />}
           {overlay === 'notifications' && <NotificationsScreen onProfileClick={openProfile} />}
           {overlay === 'tasks' && <DailyTasksScreen onClose={closeOverlay} />}
-          {overlay === 'assistant' && <PersonalAssistant displayName={profile?.display_name ?? undefined} />}
+          {overlay === 'assistant' && <PersonalAssistant displayName={profile?.display_name ?? undefined} onCreateWebsite={openKlasWebWithDocument} />}
           {overlay === 'groups' && <SocialHubScreen />}
           {overlay === 'admin' && profile?.is_admin && <AdminScreen onBack={closeOverlay} />}
           {overlay === 'settings' && <SettingsScreen onClose={closeOverlay} onLocationMap={() => openOverlay('location-map')} onModeration={() => openOverlay('moderation')} onStudio={() => openOverlay('studio')} />}
@@ -236,6 +313,8 @@ function MainApp() {
           {overlay === 'discover' && <DiscoveryHubScreen onClose={closeOverlay} onTasksClick={() => openOverlay('tasks')} />}
           {overlay === 'live' && <LiveRoomScreen onClose={closeOverlay} />}
           {overlay === 'studio' && <CreatorStudioScreen onClose={closeOverlay} />}
+          {overlay === 'web' && <Suspense fallback={<div className="px-4 py-10 text-center text-sm" style={{ color: subtextColor }}>Klas Web açılıyor…</div>}><KlasWebScreen key={`${webInitialSection ?? 'default'}-${webInitialAddress ?? ''}`} onClose={closeOverlay} onResolveService={openKlasService} initialAddress={webInitialAddress} initialSection={webInitialSection} initialDocument={webInitialDocument} /></Suspense>}
+          {overlay === 'services' && <KlasServicesCenterScreen onClose={closeOverlay} onOpenService={openKlasService} initialServiceKey={serviceInitialKey} />}
         </>
       );
     }
@@ -250,8 +329,8 @@ function MainApp() {
       );
     }
 
-    if (tab === 'home') return <><NotificationPermissionCard /><HomeScreen onProfileClick={openProfile} onCreateClick={() => openOverlay('create')} onLiveClick={() => openOverlay('live')} /></>;
-    if (tab === 'search') return <SearchScreen onProfileClick={openProfile} />;
+    if (tab === 'home') return <><NotificationPermissionCard /><HomeScreen onProfileClick={openProfile} onCreateClick={() => openOverlay('create')} onCreateWithPrompt={createWithPrompt} onDiscoverClick={() => handleTabChange('search')} onLiveClick={() => openOverlay('live')} /></>;
+    if (tab === 'search') return <SearchScreen onProfileClick={openProfile} onOpenKlasWeb={openKlasWeb} />;
     return (
       <ProfileScreen
         userId={currentUserId}
@@ -275,6 +354,8 @@ function MainApp() {
           onTasksClick={() => (overlay === 'tasks' ? closeOverlay() : openOverlay('tasks'))}
           onAssistantClick={() => (overlay === 'assistant' ? closeOverlay() : openOverlay('assistant'))}
           onGroupsClick={() => (overlay === 'groups' ? closeOverlay() : openOverlay('groups'))}
+          onWebClick={() => openKlasWeb()}
+          onServicesClick={() => openServicesCenter()}
         />
       )}
 
@@ -303,7 +384,7 @@ function MainApp() {
                     className="w-full flex items-center gap-3 px-4 py-3 hover:bg-black/5 transition-colors text-left"
                     style={{ borderBottom: `1px solid ${cardBorder}` }}
                   >
-                    <Avatar name={n.actor?.display_name ?? '?'} id={n.actor_id} url={n.actor?.avatar_url} size="sm" />
+                    <Avatar name={n.actor?.display_name ?? '?'} id={n.actor_id} url={n.actor?.avatar_url} profile={n.actor} size="sm" />
                     <div className="flex-1 min-w-0">
                       <p className="text-sm truncate" style={{ color: textColor }}>
                         <span className="font-medium">{n.actor?.display_name}</span>{' '}
@@ -333,10 +414,15 @@ function MainApp() {
 }
 
 export default function App() {
+  const publicSite = parseKlasWebPath(window.location.pathname);
+  if (publicSite) return <Suspense fallback={<main className="flex min-h-screen items-center justify-center bg-white text-sm text-slate-500">Klas Web sayfası yükleniyor…</main>}><KlasWebPublicSiteScreen slug={publicSite.slug} suffix={publicSite.suffix} /></Suspense>;
+
   return (
     <AuthProvider>
       <ThemeProvider>
-        <MainApp />
+        <ProfilePresenceProvider>
+          <MainApp />
+        </ProfilePresenceProvider>
       </ThemeProvider>
     </AuthProvider>
   );

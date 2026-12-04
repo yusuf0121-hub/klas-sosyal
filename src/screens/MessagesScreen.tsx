@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { MessageCircle, Users, ArrowLeft, Plus, Search, X, Edit3 } from 'lucide-react';
+import { useCallback, useEffect, useState } from 'react';
+import { MessageCircle, Users, Plus, X, Edit3 } from 'lucide-react';
 import { supabase, type Conversation, type Message, type Profile } from '@/lib/supabase';
 import { useAuth } from '@/lib/auth';
 import { timeAgo } from '@/lib/utils';
@@ -11,7 +11,7 @@ type Props = {
 };
 
 export default function MessagesScreen({ onChatOpenChange }: Props) {
-  const { user, profile } = useAuth();
+  const { user } = useAuth();
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [loading, setLoading] = useState(true);
   const [activeChat, setActiveChat] = useState<Conversation | null>(null);
@@ -21,14 +21,7 @@ export default function MessagesScreen({ onChatOpenChange }: Props) {
   const [selectedMembers, setSelectedMembers] = useState<string[]>([]);
   const [showContactPicker, setShowContactPicker] = useState(false);
 
-  useEffect(() => {
-    if (!user) return;
-    loadConversations();
-    const channel = supabase.channel(`user-conversations-${user.id}`).on('postgres_changes', { event: '*', schema: 'public', table: 'messages' }, () => { void loadConversations(); }).subscribe();
-    return () => { void supabase.removeChannel(channel); };
-  }, [user]);
-
-  async function loadConversations() {
+  const loadConversations = useCallback(async () => {
     if (!user) return;
     setLoading(true);
 
@@ -81,7 +74,14 @@ export default function MessagesScreen({ onChatOpenChange }: Props) {
 
     setConversations(enriched);
     setLoading(false);
-  }
+  }, [user]);
+
+  useEffect(() => {
+    if (!user) return;
+    void loadConversations();
+    const channel = supabase.channel(`user-conversations-${user.id}`).on('postgres_changes', { event: '*', schema: 'public', table: 'messages' }, () => { void loadConversations(); }).subscribe();
+    return () => { void supabase.removeChannel(channel); };
+  }, [loadConversations, user]);
 
   async function loadFollowing() {
     if (!user) return;
@@ -225,7 +225,7 @@ export default function MessagesScreen({ onChatOpenChange }: Props) {
                     <Users className="w-6 h-6 text-white" />
                   </div>
                 ) : (
-                  <Avatar name={name} id={member?.id ?? ''} url={member?.avatar_url} size="lg" />
+                  <Avatar name={name} id={member?.id ?? ''} url={member?.avatar_url} profile={member} size="lg" />
                 )}
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center justify-between">
@@ -267,7 +267,7 @@ export default function MessagesScreen({ onChatOpenChange }: Props) {
                     onClick={() => openDMWith(f)}
                     className="w-full flex items-center gap-3 p-3 hover:bg-slate-50 rounded-xl transition-colors text-left"
                   >
-                    <Avatar name={f.display_name} id={f.id} url={f.avatar_url} size="md" />
+                    <Avatar name={f.display_name} id={f.id} url={f.avatar_url} profile={f} size="md" />
                     <div className="flex-1 min-w-0">
                       <p className="font-medium text-slate-900 text-sm truncate">{f.display_name}</p>
                       {f.bio && <p className="text-xs text-slate-400 truncate">{f.bio}</p>}
@@ -313,7 +313,7 @@ export default function MessagesScreen({ onChatOpenChange }: Props) {
                       selectedMembers.includes(f.id) ? 'bg-emerald-50 border border-emerald-200' : 'hover:bg-slate-50'
                     }`}
                   >
-                    <Avatar name={f.display_name} id={f.id} url={f.avatar_url} size="md" />
+                    <Avatar name={f.display_name} id={f.id} url={f.avatar_url} profile={f} size="md" />
                     <div className="flex-1 min-w-0">
                       <p className="font-medium text-slate-900 text-sm truncate">{f.display_name}</p>
                     </div>

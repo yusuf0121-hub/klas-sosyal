@@ -209,7 +209,7 @@ export default function ProfileScreen({ userId, onBack, onProfileClick, isAdmin,
       {/* Profile header */}
       <div className="relative z-10 rounded-b-2xl border border-slate-100 border-t-0 bg-white px-6 pb-6 pt-0 shadow-sm">
         <div className="relative z-20 -mt-12 mb-4 inline-block">
-          <Avatar name={profile.display_name} id={profile.id} url={profile.avatar_url} size="xl" />
+          <Avatar name={profile.display_name} id={profile.id} url={profile.avatar_url} profile={profile} size="xl" />
           {isOwn && (
             <button
               onClick={() => fileInputRef.current?.click()}
