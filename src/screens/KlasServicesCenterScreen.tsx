@@ -22,6 +22,10 @@ type Props = {
 
 type FavoriteRow = { service_key: string };
 
+function normalizeSearchText(value: string) {
+  return value.toLocaleLowerCase('tr').replace(/ı/g, 'i').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+}
+
 const ICONS: Record<string, LucideIcon> = {
   home: Grid2X2,
   sparkles: Sparkles,
@@ -134,6 +138,7 @@ function ServiceCard({
   favorite,
   onFavorite,
   onSelect,
+  onOpen,
   cardBg,
   cardBorder,
   textColor,
@@ -143,6 +148,7 @@ function ServiceCard({
   favorite: boolean;
   onFavorite: (service: KlasService) => void;
   onSelect: (service: KlasService) => void;
+  onOpen: (service: KlasService) => void;
   cardBg: string;
   cardBorder: string;
   textColor: string;
@@ -166,11 +172,20 @@ function ServiceCard({
       <div className="mt-auto flex items-center justify-between gap-2 pt-4">
         <span className={`inline-flex items-center gap-1.5 text-[11px] font-medium ${service.status === 'available' ? 'text-emerald-700' : 'text-slate-500'}`}>
           <span className={`size-1.5 rounded-full ${service.status === 'available' ? 'bg-emerald-500' : 'bg-slate-400'}`} />
-          {service.status === 'available' ? 'Kullanılabilir' : 'Planlandı'}
+          {service.status === 'available' ? 'Aktif' : 'Geliştirme aşamasında'}
         </span>
-        <button type="button" onClick={() => onSelect(service)} className="inline-flex items-center gap-1 text-xs font-semibold text-amber-700 hover:text-amber-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500">
-          Ayrıntılar <ChevronRight className="size-3.5" />
-        </button>
+        <div className="flex items-center gap-3">
+          <button type="button" onClick={() => onSelect(service)} className="inline-flex min-h-9 items-center gap-1 text-xs font-semibold text-amber-700 hover:text-amber-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500">
+            Ayrıntılar <ChevronRight className="size-3.5" />
+          </button>
+          {service.status === 'available' ? (
+            <button type="button" onClick={() => onOpen(service)} className="inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-slate-900 px-3 text-xs font-semibold text-white hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:ring-offset-2">
+              Aç <ArrowUpRight className="size-3.5" />
+            </button>
+          ) : (
+            <span className="text-[11px] font-medium text-slate-500">Yakında</span>
+          )}
+        </div>
       </div>
     </article>
   );
@@ -254,11 +269,12 @@ export default function KlasServicesCenterScreen({ onClose, onOpenService, initi
   const favoriteKeys = useMemo(() => new Set((data?.favorites ?? []).map((item) => item.service_key)), [data?.favorites]);
   const categories = useMemo(() => ['Tümü', ...new Set(services.map((service) => service.category))], [services]);
   const filteredServices = useMemo(() => {
-    const needle = query.trim().toLocaleLowerCase('tr');
+    const needle = normalizeSearchText(query.trim());
     return services.filter((service) => {
       const matchesCategory = category === 'Tümü' || service.category === category;
       const matchesFavorite = !favoritesOnly || favoriteKeys.has(service.service_key);
-      const matchesSearch = !needle || `${service.title} ${service.address} ${service.description} ${service.category}`.toLocaleLowerCase('tr').includes(needle);
+      const searchableText = normalizeSearchText(`${service.title} ${service.address} ${service.description} ${service.category}`);
+      const matchesSearch = !needle || searchableText.includes(needle);
       return matchesCategory && matchesFavorite && matchesSearch;
     });
   }, [category, favoriteKeys, favoritesOnly, query, services]);
@@ -286,9 +302,12 @@ export default function KlasServicesCenterScreen({ onClose, onOpenService, initi
       <header className="mb-6 rounded-3xl border p-5 sm:p-7" style={{ background: cardBg, borderColor: cardBorder }}>
         <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
           <div className="max-w-2xl">
-            <div className="mb-3 inline-flex items-center gap-2 rounded-full bg-amber-500/10 px-3 py-1.5 text-xs font-semibold text-amber-800"><Sparkles className="size-3.5" /> Klas Sosyal hizmet ağı</div>
-            <h1 className="text-balance text-3xl font-bold tracking-tight sm:text-4xl" style={{ color: textColor }}>Klas Merkezi</h1>
-            <p className="mt-2 max-w-xl text-sm leading-relaxed sm:text-base" style={{ color: subtextColor }}>Klas hizmetlerinin tek adresi. Bir hizmeti ara, favorilerine ekle veya mevcut uygulama ekranına geç.</p>
+            <div className="mb-3 inline-flex items-center gap-2 rounded-full bg-amber-500/10 px-3 py-1.5 text-xs font-semibold text-amber-800"><Sparkles className="size-3.5" /> Resmî hizmet kataloğu</div>
+            <div className="flex items-center gap-3">
+              <img src="/klas-ai-logo.jpg" alt="" className="size-11 shrink-0 rounded-xl object-cover" />
+              <h1 className="text-balance text-3xl font-bold tracking-tight sm:text-4xl" style={{ color: textColor }}>Klas Sosyal Hizmet Merkezi</h1>
+            </div>
+            <p className="mt-3 max-w-xl text-sm leading-relaxed sm:text-base" style={{ color: subtextColor }}>Klas&apos;ın bütün dijital hizmetleri tek yerde.</p>
           </div>
           <div className="flex shrink-0 items-center gap-2 rounded-2xl border px-4 py-3" style={{ borderColor: cardBorder }}>
             <Grid2X2 className="size-5 text-amber-600" />
@@ -306,7 +325,7 @@ export default function KlasServicesCenterScreen({ onClose, onOpenService, initi
             <Star className={`size-4 ${favoritesOnly ? 'fill-current' : ''}`} /> Favoriler <span className="font-mono text-xs">{favoriteKeys.size}</span>
           </button>
         </div>
-        <p className="mt-3 text-xs leading-relaxed" style={{ color: subtextColor }}>`.kls` adresleri yalnızca Klas Sosyal uygulaması içinde çözülür; genel DNS veya gerçek alan adı hizmeti değildir.</p>
+        <p className="mt-3 text-xs leading-relaxed" style={{ color: subtextColor }}>Ana portal adresi: <span className="font-mono font-semibold">klas sosyal.hizmet.kls</span>. Özel adresler yalnızca uygulama içinde çözülür; gerçek DNS veya alan adı hizmeti değildir.</p>
       </header>
 
       {favoriteNotice && <p className="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900" role="status">{favoriteNotice}</p>}
@@ -328,7 +347,7 @@ export default function KlasServicesCenterScreen({ onClose, onOpenService, initi
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {filteredServices.map((service) => (
               <Fragment key={service.service_key}>
-                <ServiceCard service={service} favorite={favoriteKeys.has(service.service_key)} onFavorite={toggleFavorite} onSelect={(item) => setSelectedKey(item.service_key)} cardBg={cardBg} cardBorder={cardBorder} textColor={textColor} subtextColor={subtextColor} />
+                <ServiceCard service={service} favorite={favoriteKeys.has(service.service_key)} onFavorite={toggleFavorite} onSelect={(item) => setSelectedKey(item.service_key)} onOpen={onOpenService} cardBg={cardBg} cardBorder={cardBorder} textColor={textColor} subtextColor={subtextColor} />
                 {selectedService?.service_key === service.service_key && <div className="sm:col-span-2 lg:col-span-3" id="service-details"><ServiceDetails service={selectedService} favorite={favoriteKeys.has(selectedService.service_key)} onFavorite={toggleFavorite} onOpen={onOpenService} cardBg={cardBg} cardBorder={cardBorder} textColor={textColor} subtextColor={subtextColor} /></div>}
               </Fragment>
             ))}
