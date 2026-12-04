@@ -20,10 +20,10 @@ import LiveRoomScreen from '@/screens/LiveRoomScreen';
 import CreatorStudioScreen from '@/screens/CreatorStudioScreen';
 import { parseKlasWebPath, type KlasWebDocument, type KlasWebInitialSection } from '@/types/klas-web';
 import type { KlasService } from '@/types/klas-services';
+import KlasServicesCenterScreen from '@/screens/KlasServicesCenterScreen';
 
 const KlasWebScreen = lazy(() => import('@/screens/KlasWebScreen'));
 const KlasWebPublicSiteScreen = lazy(() => import('@/screens/KlasWebPublicSiteScreen'));
-const KlasServicesCenterScreen = lazy(() => import('@/screens/KlasServicesCenterScreen'));
 import PersonalAssistant from '@/components/PersonalAssistant';
 import BottomNav, { type Tab } from '@/components/BottomNav';
 import AppHeader from '@/components/AppHeader';
@@ -314,7 +314,7 @@ function MainApp() {
           {overlay === 'live' && <LiveRoomScreen onClose={closeOverlay} />}
           {overlay === 'studio' && <CreatorStudioScreen onClose={closeOverlay} />}
           {overlay === 'web' && <Suspense fallback={<div className="px-4 py-10 text-center text-sm" style={{ color: subtextColor }}>Klas Web açılıyor…</div>}><KlasWebScreen key={`${webInitialSection ?? 'default'}-${webInitialAddress ?? ''}`} onClose={closeOverlay} onResolveService={openKlasService} initialAddress={webInitialAddress} initialSection={webInitialSection} initialDocument={webInitialDocument} /></Suspense>}
-          {overlay === 'services' && <Suspense fallback={<div className="px-4 py-10 text-center text-sm" style={{ color: subtextColor }}>Klas Merkezi açılıyor…</div>}><KlasServicesCenterScreen onClose={closeOverlay} onOpenService={openKlasService} initialServiceKey={serviceInitialKey} /></Suspense>}
+          {overlay === 'services' && <KlasServicesCenterScreen onClose={closeOverlay} onOpenService={openKlasService} initialServiceKey={serviceInitialKey} />}
         </>
       );
     }
