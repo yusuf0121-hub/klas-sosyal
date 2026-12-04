@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Paperclip, Send, X, Trash2, Globe2 } from 'lucide-react';
-import { supabase } from '@/lib/supabase';
+import { getFreshAccessToken, supabase } from '@/lib/supabase';
 import { useAuth } from '@/lib/auth';
 import type { KlasWebDocument } from '@/types/klas-web';
 
@@ -136,8 +136,7 @@ export default function PersonalAssistant({ displayName = 'arkadaşım', onCreat
     setIsSending(true);
     try {
       if (shouldCreateWebsite) {
-        const { data: sessionData } = await supabase.auth.getSession();
-        const token = sessionData.session?.access_token;
+        const token = await getFreshAccessToken();
         if (!token) throw new Error('Site oluşturmak için oturum açmalısın.');
         const response = await fetch('/api/klas-web/generate', {
           method: 'POST',

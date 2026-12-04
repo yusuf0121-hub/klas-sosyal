@@ -4,7 +4,7 @@ import {
   ArrowLeft, ArrowRight, Bookmark, Check, Clock3, Compass, ExternalLink, Globe2,
   History, LockKeyhole, Plus, RefreshCw, Search, ShieldCheck, Sparkles, Wand2,
 } from 'lucide-react';
-import { supabase } from '@/lib/supabase';
+import { getFreshAccessToken, supabase } from '@/lib/supabase';
 import { useAuth } from '@/lib/auth';
 import { useTheme } from '@/lib/ThemeProvider';
 import KlasWebSiteView from '@/components/KlasWebSiteView';
@@ -439,8 +439,7 @@ export default function KlasWebScreen({ onClose, initialAddress, initialDocument
     setAiBusy(true);
     setNotice('');
     try {
-      const { data: sessionData } = await supabase.auth.getSession();
-      const token = sessionData.session?.access_token;
+      const token = await getFreshAccessToken();
       if (!token) throw new Error('Oturum bulunamadı.');
       const response = await fetch('/api/klas-web/generate', {
         method: 'POST',

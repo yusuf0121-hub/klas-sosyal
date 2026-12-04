@@ -6,6 +6,20 @@ const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY || import.meta.en
 export const supabase = createClient(supabaseUrl, supabaseAnonKey);
 export const supabaseProjectUrl = supabaseUrl;
 
+export async function getFreshAccessToken(): Promise<string | null> {
+  const { data, error } = await supabase.auth.getSession();
+  if (error || !data.session) return null;
+
+  const expiresAt = data.session.expires_at;
+  if (expiresAt && expiresAt <= Math.floor(Date.now() / 1000) + 45) {
+    const { data: refreshed, error: refreshError } = await supabase.auth.refreshSession();
+    if (refreshError) return null;
+    return refreshed.session?.access_token ?? null;
+  }
+
+  return data.session.access_token || null;
+}
+
 export type Profile = {
   id: string;
   display_name: string;

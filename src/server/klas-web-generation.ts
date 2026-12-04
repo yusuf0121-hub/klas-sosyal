@@ -86,8 +86,8 @@ export async function handleKlasWebGeneration(authorization: string | undefined,
   if (prompt.length < 8) return { status: 400, body: { error: 'Bir web sitesi açıklaması yazmalısın.' } };
   if (prompt.length > 1400) return { status: 413, body: { error: 'Açıklama 1.400 karakteri geçemez.' } };
 
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.VITE_SUPABASE_URL;
-  const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || process.env.VITE_SUPABASE_ANON_KEY;
+  const supabaseUrl = process.env.VITE_SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL;
+  const anonKey = process.env.VITE_SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || process.env.SUPABASE_ANON_KEY || process.env.SUPABASE_PUBLISHABLE_KEY;
   if (!supabaseUrl || !anonKey) return { status: 503, body: { error: 'Klas Web servisi şu anda kullanılamıyor.' } };
 
   const supabase = createClient(supabaseUrl, anonKey, {
