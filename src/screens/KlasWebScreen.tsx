@@ -312,21 +312,6 @@ export default function KlasWebScreen({ onClose, onResolveService, initialAddres
   }, [browserIndex, browserStack, mutateHistory, user]);
 
   const openServiceAddress = useCallback(async (raw: string) => {
-    const normalizedInput = raw.trim().replace(/\s+/g, ' ').toLocaleLowerCase('tr');
-    if (normalizedInput === 'klas sosyal.hizmet.kls') {
-      onResolveService({
-        service_key: 'merkez',
-        address: 'merkez.kls',
-        title: 'Klas Sosyal Hizmet Merkezi',
-        description: 'Klas Sosyal’in bütün dijital hizmetlerini keşfet.',
-        category: 'Ana platform ve hesap yönetimi',
-        icon: 'grid-2x2',
-        route_target: 'services-center',
-        status: 'available',
-        sort_order: 0,
-      });
-      return true;
-    }
     const address = parseKlasServiceAddress(raw);
     if (!address) return false;
     const { data, error } = await supabase
@@ -335,7 +320,7 @@ export default function KlasWebScreen({ onClose, onResolveService, initialAddres
       .eq('address', address)
       .maybeSingle();
     if (error || !data) {
-      setNotice('Bu .kls adresi Klas hizmet kayıtlarında bulunamadı.');
+      setNotice('Bu hizmet adresi Klas hizmet kayıtlarında bulunamadı.');
       return true;
     }
     onResolveService(data as KlasService);

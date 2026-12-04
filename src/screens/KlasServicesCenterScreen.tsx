@@ -12,7 +12,7 @@ import {
 import { useAuth } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
 import { useTheme } from '@/lib/ThemeProvider';
-import type { KlasService } from '@/types/klas-services';
+import { getLegacyKlasServiceAddress, type KlasService } from '@/types/klas-services';
 
 type Props = {
   onClose: () => void;
@@ -157,13 +157,13 @@ function ServiceCard({
   return (
     <article className="group flex min-h-40 flex-col rounded-2xl border p-4 transition duration-200 hover:-translate-y-0.5 hover:shadow-lg" style={{ background: cardBg, borderColor: cardBorder }}>
       <div className="flex items-start justify-between gap-3">
-        <button type="button" onClick={() => onSelect(service)} className="flex min-w-0 flex-1 items-start gap-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:ring-offset-2">
+        <div className="flex min-w-0 flex-1 items-start gap-3">
           <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-amber-500/10 text-amber-700"><ServiceIcon service={service} /></span>
           <span className="min-w-0 flex-1">
-            <span className="block truncate text-sm font-semibold" style={{ color: textColor }}>{service.title}</span>
-            <span className="mt-1 block font-mono text-xs text-amber-700">{service.address}</span>
+            <button type="button" onClick={() => onSelect(service)} className="block max-w-full truncate text-left text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500" style={{ color: textColor }}>{service.title}</button>
+            <button type="button" onClick={() => onOpen(service)} aria-label={`${service.address} adresini aç`} className="mt-1 block max-w-full truncate text-left font-mono text-xs text-amber-700 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500">{service.address}</button>
           </span>
-        </button>
+        </div>
         <button type="button" onClick={() => onFavorite(service)} aria-label={favorite ? `${service.title} favorilerden çıkar` : `${service.title} favorilere ekle`} aria-pressed={favorite} className="flex size-9 shrink-0 items-center justify-center rounded-lg transition hover:bg-amber-500/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500" style={{ color: favorite ? '#b7791f' : subtextColor }}>
           <Star className={`size-4 ${favorite ? 'fill-current' : ''}`} />
         </button>
@@ -222,7 +222,7 @@ function ServiceDetails({
       </div>
       <p className="mt-4 text-sm leading-relaxed" style={{ color: subtextColor }}>{service.description}</p>
       <div className="mt-4 flex items-center justify-between gap-3 rounded-xl border px-3 py-2.5" style={{ borderColor: cardBorder }}>
-        <span className="text-xs" style={{ color: subtextColor }}>Özel adres</span><code className="font-mono text-sm font-semibold text-amber-700">{service.address}</code>
+        <span className="text-xs" style={{ color: subtextColor }}>Özel adres</span><button type="button" onClick={() => onOpen(service)} className="truncate font-mono text-sm font-semibold text-amber-700 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500">{service.address}</button>
       </div>
       <div className="mt-3 flex items-center gap-2 text-xs" style={{ color: subtextColor }}>
         {service.status === 'available' ? <Check className="size-4 text-emerald-600" /> : <Activity className="size-4" />}
@@ -273,7 +273,7 @@ export default function KlasServicesCenterScreen({ onClose, onOpenService, initi
     return services.filter((service) => {
       const matchesCategory = category === 'Tümü' || service.category === category;
       const matchesFavorite = !favoritesOnly || favoriteKeys.has(service.service_key);
-      const searchableText = normalizeSearchText(`${service.title} ${service.address} ${service.description} ${service.category}`);
+      const searchableText = normalizeSearchText(`${service.title} ${service.address} ${getLegacyKlasServiceAddress(service.address)} ${service.description} ${service.category}`);
       const matchesSearch = !needle || searchableText.includes(needle);
       return matchesCategory && matchesFavorite && matchesSearch;
     });
@@ -318,14 +318,14 @@ export default function KlasServicesCenterScreen({ onClose, onOpenService, initi
           <label className="relative flex min-h-12 min-w-0 flex-1 items-center gap-2 rounded-xl border px-3" style={{ background: cardBg, borderColor: cardBorder }}>
             <Search className="size-4 shrink-0" style={{ color: subtextColor }} />
             <span className="sr-only">Hizmet ara</span>
-            <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Hizmet veya .kls adresi ara" className="min-w-0 flex-1 bg-transparent text-sm outline-none" style={{ color: textColor }} />
+            <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Hizmet veya .hizmet.kls adresi ara" className="min-w-0 flex-1 bg-transparent text-sm outline-none" style={{ color: textColor }} />
             {query && <button type="button" onClick={() => setQuery('')} className="rounded-lg px-2 py-1 text-xs" style={{ color: subtextColor }}>Temizle</button>}
           </label>
           <button type="button" onClick={() => setFavoritesOnly((value) => !value)} aria-pressed={favoritesOnly} className={`inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border px-4 text-sm font-semibold transition ${favoritesOnly ? 'border-amber-500 bg-amber-500/10 text-amber-800' : ''}`} style={favoritesOnly ? undefined : { borderColor: cardBorder, color: textColor }}>
             <Star className={`size-4 ${favoritesOnly ? 'fill-current' : ''}`} /> Favoriler <span className="font-mono text-xs">{favoriteKeys.size}</span>
           </button>
         </div>
-        <p className="mt-3 text-xs leading-relaxed" style={{ color: subtextColor }}>Ana portal adresi: <span className="font-mono font-semibold">klas sosyal.hizmet.kls</span>. Özel adresler yalnızca uygulama içinde çözülür; gerçek DNS veya alan adı hizmeti değildir.</p>
+        <p className="mt-3 text-xs leading-relaxed" style={{ color: subtextColor }}>Ana hizmet merkezi: <span className="font-mono font-semibold">merkez.hizmet.kls</span>. Hizmet adresleri uygulama içinde çözülür; gerçek DNS veya alan adı hizmeti değildir.</p>
       </header>
 
       {favoriteNotice && <p className="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900" role="status">{favoriteNotice}</p>}

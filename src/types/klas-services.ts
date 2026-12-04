@@ -28,6 +28,11 @@ export type KlasService = {
 };
 
 export function parseKlasServiceAddress(value: string) {
-  const match = value.trim().match(/^([a-z0-9]+)\.kls$/i);
-  return match ? `${match[1].toLowerCase()}.kls` : null;
+  const normalized = value.trim().toLowerCase();
+  const match = normalized.match(/^([a-z0-9]+)(?:\.hizmet)?\.kls$/);
+  return match ? `${match[1]}.hizmet.kls` : null;
+}
+
+export function getLegacyKlasServiceAddress(address: string) {
+  return address.replace(/\.hizmet\.kls$/, '.kls');
 }
