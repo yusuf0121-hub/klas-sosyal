@@ -430,8 +430,27 @@ export default function KlasWebScreen({ onClose, onResolveService, initialAddres
         setSection('editor');
       }
     } catch (error) {
-      const message = error instanceof Error ? error.message : '';
-      setFormError(message.includes('VIP access') ? 'Bu uzantı veya ek takma ad için VIP gerekir.' : message.includes('unique') || message.includes('duplicate') ? 'Bu Klas Web takma adı kullanımda.' : 'Site kaydedilemedi. Alanları kontrol edip tekrar dene.');
+      const message = error instanceof Error ? error.message.toLowerCase() : '';
+      const code = error && typeof error === 'object' && 'code' in error ? String(error.code) : '';
+      if (message.includes('vip access')) {
+        setFormError('Bu uzantı veya ek takma ad için VIP gerekir.');
+      } else if (message.includes('unique') || message.includes('duplicate') || code === '23505') {
+        setFormError('Bu Klas Web takma adı kullanımda. Başka bir ad dene.');
+      } else if (message.includes('authentication required') || message.includes('jwt') || code === 'PGRST301') {
+        setFormError('Oturumun sona ermiş olabilir. Yeniden giriş yapıp tekrar dene.');
+      } else if (message.includes('invalid klas web alias') || message.includes('unsupported klas web alias suffix')) {
+        setFormError('Takma ad veya uzantı geçersiz. Alanları kontrol edip tekrar dene.');
+      } else if (message.includes('site title must contain')) {
+        setFormError('Site adı 1–64 karakter arasında olmalı.');
+      } else if (message.includes('invalid or oversized site document')) {
+        setFormError('Site içeriği çok büyük veya geçersiz. İçeriği kısaltıp tekrar dene.');
+      } else if (message.includes('permission denied') || code === '42501') {
+        setFormError('Kayıt izni alınamadı. Oturumu yenileyip tekrar dene.');
+      } else if (message.includes('could not find the function') || code === 'PGRST202') {
+        setFormError('Kayıt servisi güncelleniyor. Biraz bekleyip tekrar dene.');
+      } else {
+        setFormError('Site kaydedilemedi. İnternet bağlantını kontrol edip tekrar dene. Sorun sürerse yeniden giriş yap.');
+      }
     } finally {
       setFormBusy(false);
     }
