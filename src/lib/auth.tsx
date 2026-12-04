@@ -139,7 +139,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   async function signIn(email: string, password: string) {
-    const { data, error } = await supabase.auth.signInWithPassword({ email: email.trim().toLowerCase(), password });
+    const { error } = await supabase.auth.signInWithPassword({ email: email.trim().toLowerCase(), password });
     if (error) {
       if (error.message.includes('Email not confirmed')) {
         setPendingVerificationEmail(email);
@@ -187,6 +187,8 @@ function translateError(msg: string): string {
   return 'Bir şeyler ters gitti. Tekrar deneyin.';
 }
 
+// Context modules intentionally export their matching consumer hook.
+// eslint-disable-next-line react-refresh/only-export-components
 export function useAuth() {
   const ctx = useContext(AuthContext);
   if (!ctx) throw new Error('useAuth must be used within AuthProvider');

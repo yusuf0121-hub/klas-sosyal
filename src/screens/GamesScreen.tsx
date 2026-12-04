@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef } from 'react';
+import { useCallback, useEffect, useState, useRef } from 'react';
 import { Gamepad2, Lock, Play, ArrowLeft as ArrowLeftIcon, Plus, Trash2, X, User, Code, Maximize2 } from 'lucide-react';
 import { Coin } from '@/lib/customIcons';
 import { supabase, type Game, type Profile } from '@/lib/supabase';
@@ -56,11 +56,7 @@ export default function GamesScreen({ onProfileClick }: Props) {
   const [showPreview, setShowPreview] = useState(false);
   const previewRef = useRef<HTMLIFrameElement>(null);
 
-  useEffect(() => {
-    loadGames();
-  }, [user]);
-
-  async function loadGames() {
+  const loadGames = useCallback(async () => {
     if (!user) return;
     setLoading(true);
     const { data: gameList } = await supabase.from('games').select('*').order('created_at', { ascending: true });
@@ -79,7 +75,11 @@ export default function GamesScreen({ onProfileClick }: Props) {
     }
 
     setLoading(false);
-  }
+  }, [user]);
+
+  useEffect(() => {
+    void loadGames();
+  }, [loadGames]);
 
   async function startGame(game: Game) {
     if (!user) return;
@@ -159,8 +159,7 @@ export default function GamesScreen({ onProfileClick }: Props) {
   }
 
   if (playingGame) {
-    const props = { onBack: () => setPlayingGame(null) };
-    const creator = playingGame.created_by ? creators[playingGame.created_by] : null;
+      const creator = playingGame.created_by ? creators[playingGame.created_by] : null;
 
     return (
       <div className="max-w-xl mx-auto px-4 py-6 pb-24">
@@ -191,10 +190,10 @@ export default function GamesScreen({ onProfileClick }: Props) {
             </div>
           </button>
         )}
-        {playingGame.slug === 'snake' && <SnakeGame {...props} />}
-        {playingGame.slug === 'tictactoe' && <TicTacToe {...props} />}
-        {playingGame.slug === 'memory' && <MemoryGame {...props} />}
-        {playingGame.slug === 'flappy' && <FlappyGame {...props} />}
+        {playingGame.slug === 'snake' && <SnakeGame />}
+        {playingGame.slug === 'tictactoe' && <TicTacToe />}
+        {playingGame.slug === 'memory' && <MemoryGame />}
+        {playingGame.slug === 'flappy' && <FlappyGame />}
         {playingGame.slug === 'custom' && playingGame.html_content && (
           <iframe
             srcDoc={playingGame.html_content}

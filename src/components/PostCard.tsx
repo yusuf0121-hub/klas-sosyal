@@ -473,7 +473,6 @@ function CommentItem({
   isDark,
   textColor,
   subtextColor,
-  cardBg,
   cardBorder,
 }: {
   comment: Comment;

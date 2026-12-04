@@ -1,4 +1,4 @@
-import { Bell, BellRing, X } from 'lucide-react';
+import { BellRing, X } from 'lucide-react';
 import { usePushNotifications } from '@/hooks/usePushNotifications';
 import { useTheme } from '@/lib/ThemeProvider';
 

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import {
   Shield, Users, FileText, Gamepad2, Trash2, Search, BadgeCheck,
   Coins, ArrowLeft as ArrowLeftIcon, TrendingUp, MessageSquare, X, Crown,
-  Flag, Ban, Undo2, CheckCircle2, BarChart3,
+  Flag, Ban, Undo2, CheckCircle2,
 } from 'lucide-react';
 import { supabase, type Profile, type Game } from '@/lib/supabase';
 import { useAuth } from '@/lib/auth';

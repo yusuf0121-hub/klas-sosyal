@@ -4,9 +4,8 @@ const GRAVITY = 0.4;
 const JUMP = -7;
 const PIPE_WIDTH = 50;
 const PIPE_GAP = 140;
-const PIPE_SPACING = 200;
 
-export default function FlappyGame(_props: { onBack: () => void }) {
+export default function FlappyGame() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [score, setScore] = useState(0);
   const [gameOver, setGameOver] = useState(false);

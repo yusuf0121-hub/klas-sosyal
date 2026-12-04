@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { ArrowLeft, Ban, Flag, VolumeX, ShieldAlert } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/lib/auth';
@@ -13,7 +13,7 @@ export default function ModerationScreen({ onClose }: Props) {
   const [reportText, setReportText] = useState('');
   const [message, setMessage] = useState('');
 
-  async function load() {
+  const load = useCallback(async () => {
     if (!user) return;
     const [blocks, mutes] = await Promise.all([
       supabase.from('user_blocks').select('*, target:profiles!user_blocks_target_user_id_fkey(display_name)').eq('user_id', user.id),
@@ -21,8 +21,8 @@ export default function ModerationScreen({ onClose }: Props) {
     ]);
     setBlocked((blocks.data ?? []) as unknown as Relation[]);
     setMuted((mutes.data ?? []) as unknown as Relation[]);
-  }
-  useEffect(() => { void load(); }, [user]);
+  }, [user]);
+  useEffect(() => { void load(); }, [load]);
 
   async function remove(table: 'user_blocks' | 'user_mutes', targetUserId: string) {
     if (!user) return;

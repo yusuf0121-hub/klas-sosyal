@@ -1,11 +1,12 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { ArrowLeft, LocateFixed, MapPin } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/lib/auth';
 
-type LocationRow = { user_id: string; latitude: number; longitude: number; updated_at: string; expires_at?: string | null; precision_meters?: number; profile?: { display_name: string | null } | null };
+type ProfileDisplay = { display_name: string | null };
+type LocationRow = { user_id: string; latitude: number; longitude: number; updated_at: string; expires_at?: string | null; precision_meters?: number; profile?: ProfileDisplay | ProfileDisplay[] | null };
 
 const markerIcon = L.divIcon({ className: 'klas-location-marker', html: '<div style="width:28px;height:28px;border-radius:9999px;background:#06b6d4;border:3px solid white;box-shadow:0 3px 12px #0891b2aa"></div>', iconSize: [28, 28], iconAnchor: [14, 14] });
 
@@ -34,7 +35,8 @@ function LeafletMap({ locations }: { locations: LocationRow[] }) {
       if (!Number.isFinite(location.latitude) || !Number.isFinite(location.longitude)) continue;
       const point: L.LatLngExpression = [location.latitude, location.longitude];
       points.push(point);
-      L.marker(point, { icon: markerIcon }).bindPopup(`<strong>${(location.profile?.display_name ?? 'Kullanıcı').replace(/[<>&]/g, '')}</strong><br />Yaklaşık konum`).addTo(markers);
+      const profile = Array.isArray(location.profile) ? location.profile[0] : location.profile;
+      L.marker(point, { icon: markerIcon }).bindPopup(`<strong>${(profile?.display_name ?? 'Kullanıcı').replace(/[<>&]/g, '')}</strong><br />Yaklaşık konum`).addTo(markers);
     }
     if (points.length === 1) map.setView(points[0], 12, { animate: false });
     if (points.length > 1) map.fitBounds(L.latLngBounds(points), { padding: [32, 32], maxZoom: 12, animate: false });
@@ -53,13 +55,13 @@ export default function LocationMapScreen({ onBack }: { onBack: () => void }) {
   const [shareDuration, setShareDuration] = useState('3600');
   const [precision, setPrecision] = useState<'100' | '1000'>('1000');
 
-  async function loadLocations() {
+  const loadLocations = useCallback(async () => {
     if (!user) return;
     const { data: own } = await supabase.from('user_locations').select('*').eq('user_id', user.id).maybeSingle();
     setSharing(Boolean(own?.share_location));
     const { data: following } = await supabase.from('follows').select('following_id').eq('follower_id', user.id);
     const visibleIds = [user.id, ...(following ?? []).map((row) => row.following_id)];
-    let { data, error } = await supabase.from('user_locations').select('user_id, latitude, longitude, updated_at, expires_at, precision_meters, profile:profiles!user_locations_user_id_fkey(display_name)').eq('share_location', true).or(`expires_at.is.null,expires_at.gt.${new Date().toISOString()}`).in('user_id', visibleIds) as { data: any[] | null; error: { message: string } | null };
+    let { data, error } = await supabase.from('user_locations').select('user_id, latitude, longitude, updated_at, expires_at, precision_meters, profile:profiles!user_locations_user_id_fkey(display_name)').eq('share_location', true).or(`expires_at.is.null,expires_at.gt.${new Date().toISOString()}`).in('user_id', visibleIds) as { data: LocationRow[] | null; error: { message: string } | null };
     if (error) {
       const fallback = await supabase.from('user_locations').select('user_id, latitude, longitude, updated_at, profile:profiles!user_locations_user_id_fkey(display_name)').eq('share_location', true).in('user_id', visibleIds);
       data = fallback.data;
@@ -67,13 +69,13 @@ export default function LocationMapScreen({ onBack }: { onBack: () => void }) {
     }
     if (error) setMessage('Konumlar yüklenemedi. Lütfen tekrar dene.');
     const safeLocations = (data ?? []).filter((location) => Number.isFinite(Number(location.latitude)) && Number.isFinite(Number(location.longitude))).map((location) => ({ ...location, latitude: Number(location.latitude), longitude: Number(location.longitude) }));
-    setLocations(safeLocations as unknown as LocationRow[]);
-  }
+    setLocations(safeLocations);
+  }, [user]);
   useEffect(() => {
     void loadLocations();
     const timer = window.setInterval(() => void loadLocations(), 30000);
     return () => window.clearInterval(timer);
-  }, [user]);
+  }, [loadLocations]);
 
   async function updateLocation() {
     if (!user || !navigator.geolocation) return setMessage('Bu cihaz konum bilgisini desteklemiyor.');

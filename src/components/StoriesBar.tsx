@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Plus, X, Heart, Send } from 'lucide-react';
+import { Plus, X, Send } from 'lucide-react';
 import { uploadStory } from '@/lib/upload';
 import { supabase, type Profile } from '@/lib/supabase';
 import { useAuth } from '@/lib/auth';
@@ -18,7 +18,7 @@ type Story = {
   profile?: Profile;
 };
 
-export default function StoriesBar({ onProfileClick }: { onProfileClick?: (userId: string) => void }) {
+export default function StoriesBar() {
   const { user } = useAuth();
   const [stories, setStories] = useState<Story[]>([]);
   const [viewedStoryIds, setViewedStoryIds] = useState<Set<string>>(new Set());

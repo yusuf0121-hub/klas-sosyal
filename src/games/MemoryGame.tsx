@@ -4,18 +4,18 @@ const EMOJIS = ['🎮', '🎯', '🎲', '🏆', '⭐', '🎨', '🚀', '💎'];
 
 type Card = { id: number; emoji: string; flipped: boolean; matched: boolean };
 
-export default function MemoryGame(_props: { onBack: () => void }) {
-  const [cards, setCards] = useState<Card[]>([]);
+function shuffle(): Card[] {
+  const pairs = [...EMOJIS, ...EMOJIS];
+  return pairs
+    .sort(() => Math.random() - 0.5)
+    .map((emoji, i) => ({ id: i, emoji, flipped: false, matched: false }));
+}
+
+export default function MemoryGame() {
+  const [cards, setCards] = useState<Card[]>(() => shuffle());
   const [flipped, setFlipped] = useState<number[]>([]);
   const [moves, setMoves] = useState(0);
   const [won, setWon] = useState(false);
-
-  function shuffle(): Card[] {
-    const pairs = [...EMOJIS, ...EMOJIS];
-    return pairs
-      .sort(() => Math.random() - 0.5)
-      .map((emoji, i) => ({ id: i, emoji, flipped: false, matched: false }));
-  }
 
   function start() {
     setCards(shuffle());
@@ -24,7 +24,6 @@ export default function MemoryGame(_props: { onBack: () => void }) {
     setWon(false);
   }
 
-  useEffect(() => { start(); }, []);
 
   useEffect(() => {
     if (flipped.length === 2) {

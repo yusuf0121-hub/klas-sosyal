@@ -67,7 +67,7 @@ export function ProfilePresenceProvider({ children }: { children: ReactNode }) {
       document.removeEventListener('visibilitychange', handleVisibility);
       void supabase.removeChannel(channel);
     };
-  }, [user?.id]);
+  }, [user]);
 
   useEffect(() => {
     const handleNewPost = (event: Event) => {
@@ -91,6 +91,8 @@ export function ProfilePresenceProvider({ children }: { children: ReactNode }) {
   return <ProfilePresenceContext.Provider value={value}>{children}</ProfilePresenceContext.Provider>;
 }
 
+// Context modules intentionally export their matching consumer hook.
+// eslint-disable-next-line react-refresh/only-export-components
 export function useProfilePresence() {
   return useContext(ProfilePresenceContext);
 }

@@ -22,7 +22,7 @@ function codeExtension(text: string) {
 function downloadCode(text: string, index: number) {
   const code = extractCode(text);
   if (!code) return;
-  const requestedFilename = text.match(/(?:dosya adı|filename|file name|kaydet)\s*[:=]?\s*[`\"']?([\w.-]+\.[a-z0-9]+)[`\"']?/i)?.[1];
+  const requestedFilename = text.match(/(?:dosya adı|filename|file name|kaydet)\s*[:=]?\s*[`"']?([\w.-]+\.[a-z0-9]+)[`"']?/i)?.[1];
   const filename = requestedFilename || `klas-ai-kod-${index + 1}.${codeExtension(text)}`;
   const blob = new Blob([code], { type: 'text/plain;charset=utf-8' });
   const url = URL.createObjectURL(blob);

@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { MessageCircle, Users, ArrowLeft, Plus, Search, X, Edit3 } from 'lucide-react';
+import { useCallback, useEffect, useState } from 'react';
+import { MessageCircle, Users, Plus, X, Edit3 } from 'lucide-react';
 import { supabase, type Conversation, type Message, type Profile } from '@/lib/supabase';
 import { useAuth } from '@/lib/auth';
 import { timeAgo } from '@/lib/utils';
@@ -11,7 +11,7 @@ type Props = {
 };
 
 export default function MessagesScreen({ onChatOpenChange }: Props) {
-  const { user, profile } = useAuth();
+  const { user } = useAuth();
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [loading, setLoading] = useState(true);
   const [activeChat, setActiveChat] = useState<Conversation | null>(null);
@@ -21,14 +21,7 @@ export default function MessagesScreen({ onChatOpenChange }: Props) {
   const [selectedMembers, setSelectedMembers] = useState<string[]>([]);
   const [showContactPicker, setShowContactPicker] = useState(false);
 
-  useEffect(() => {
-    if (!user) return;
-    loadConversations();
-    const channel = supabase.channel(`user-conversations-${user.id}`).on('postgres_changes', { event: '*', schema: 'public', table: 'messages' }, () => { void loadConversations(); }).subscribe();
-    return () => { void supabase.removeChannel(channel); };
-  }, [user]);
-
-  async function loadConversations() {
+  const loadConversations = useCallback(async () => {
     if (!user) return;
     setLoading(true);
 
@@ -81,7 +74,14 @@ export default function MessagesScreen({ onChatOpenChange }: Props) {
 
     setConversations(enriched);
     setLoading(false);
-  }
+  }, [user]);
+
+  useEffect(() => {
+    if (!user) return;
+    void loadConversations();
+    const channel = supabase.channel(`user-conversations-${user.id}`).on('postgres_changes', { event: '*', schema: 'public', table: 'messages' }, () => { void loadConversations(); }).subscribe();
+    return () => { void supabase.removeChannel(channel); };
+  }, [loadConversations, user]);
 
   async function loadFollowing() {
     if (!user) return;

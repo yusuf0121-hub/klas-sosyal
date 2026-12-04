@@ -1,8 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
-import { Home as HomeIcon, Film, Music2, Radio, RefreshCw, Heart, MessageCircle, Share2, Bookmark, Send, Plus } from 'lucide-react';
-import { supabase } from '@/lib/supabase';
-import { useAuth } from '@/lib/auth';
-import { useFeed, useReels } from '@/hooks/useFeed';
+import { useState } from 'react';
+import { Home as HomeIcon, Film, Music2, Radio, RefreshCw, Send } from 'lucide-react';
+import { useFeed } from '@/hooks/useFeed';
 import PostCard from '@/components/PostCard';
 import StoriesBar from '@/components/StoriesBar';
 import CommunityLeaderboard from '@/components/CommunityLeaderboard';
@@ -23,66 +21,12 @@ type Props = {
 type FeedMode = 'all' | 'reels' | 'music';
 
 export default function HomeScreen({ onProfileClick, onCreateClick, onCreateWithPrompt, onDiscoverClick, onLiveClick }: Props) {
-  const { user } = useAuth();
   const { posts, loading, error, reload } = useFeed();
-  const { reels, loading: reelsLoading, loadingMore, hasMore, loadMore } = useReels();
   const [mode, setMode] = useState<FeedMode>('all');
-  const reelsEndRef = useRef<HTMLDivElement>(null);
-  const speedTimer = useRef<number | null>(null);
-  const [localReels, setLocalReels] = useState(reels);
-  const [speedingReel, setSpeedingReel] = useState<string | null>(null);
   const [feedSearch, setFeedSearch] = useState('');
 
   const isReelsMode = () => mode === 'reels';
   const isMediaMode = () => mode !== 'all';
-
-  function startReelSpeed(event: React.PointerEvent<HTMLElement>, reelId: string) {
-    const bounds = event.currentTarget.getBoundingClientRect();
-    const isSide = event.clientX - bounds.left < 88 || bounds.right - event.clientX < 88;
-    if (!isSide) return;
-    const video = event.currentTarget.querySelector('video');
-    if (!video) return;
-    speedTimer.current = window.setTimeout(() => { video.playbackRate = 2; setSpeedingReel(reelId); }, 260);
-  }
-
-  function stopReelSpeed(event: React.PointerEvent<HTMLElement>) {
-    if (speedTimer.current) window.clearTimeout(speedTimer.current);
-    const video = event.currentTarget.querySelector('video');
-    if (video) video.playbackRate = 1;
-    setSpeedingReel(null);
-  }
-
-  function likeFromDoubleTap(reelId: string, liked: boolean) {
-    if (!liked) void toggleReelLike(reelId, false);
-  }
-  useEffect(() => setLocalReels(reels), [reels]);
-
-  async function toggleReelLike(reelId: string, liked: boolean) {
-    if (!user) return;
-    if (liked) await supabase.from('likes').delete().eq('post_id', reelId).eq('user_id', user.id);
-    else await supabase.from('likes').insert({ post_id: reelId, user_id: user.id });
-    setLocalReels((items) => items.map((item) => item.id === reelId ? { ...item, liked_by_me: !liked, like_count: Math.max(0, (item.like_count ?? 0) + (liked ? -1 : 1)) } : item));
-  }
-
-  async function saveReel(reelId: string, saved: boolean) {
-    if (!user) return;
-    if (saved) await supabase.from('saved_posts').delete().eq('post_id', reelId).eq('user_id', user.id);
-    else await supabase.from('saved_posts').insert({ post_id: reelId, user_id: user.id });
-    setLocalReels((items) => items.map((item) => item.id === reelId ? { ...item, saved_by_me: !saved } : item));
-  }
-
-  async function shareReel(reelId: string) {
-    if (navigator.share) await navigator.share({ title: 'Klas Sosyal Reels', url: `${window.location.origin}/?post=${reelId}` });
-    else await navigator.clipboard?.writeText(`${window.location.origin}/?post=${reelId}`);
-    if (user) await supabase.from('shares').insert({ post_id: reelId, user_id: user.id });
-  }
-
-  useEffect(() => {
-    if (mode !== 'reels' || !reelsEndRef.current) return;
-    const observer = new IntersectionObserver(([entry]) => { if (entry.isIntersecting) loadMore(); }, { rootMargin: '500px' });
-    observer.observe(reelsEndRef.current);
-    return () => observer.disconnect();
-  }, [loadMore, mode, reels.length]);
 
   return (
     <div className={isReelsMode() ? 'fixed inset-0 z-30 overflow-hidden bg-black' : 'mx-auto max-w-xl px-4 py-6 pb-24'}>
@@ -99,7 +43,7 @@ export default function HomeScreen({ onProfileClick, onCreateClick, onCreateWith
         </button>
       </div>
 
-      {mode === 'all' && <><div className="mb-4 flex gap-2"><button type="button" onClick={onLiveClick} className="flex items-center gap-2 rounded-xl bg-rose-500 px-4 py-2 text-sm font-semibold text-white"><Radio className="h-4 w-4" />Canlı yayın aç</button></div><div className="mb-4 relative"><input value={feedSearch} onChange={(event) => setFeedSearch(event.target.value)} placeholder="Kullanıcı, video veya içerik ara..." className="w-full rounded-2xl border border-slate-100 bg-white px-4 py-3 text-sm shadow-sm outline-none focus:border-sky-300" aria-label="Ana akışta ara" /></div>      <StoriesBar onProfileClick={onProfileClick} />
+      {mode === 'all' && <><div className="mb-4 flex gap-2"><button type="button" onClick={onLiveClick} className="flex items-center gap-2 rounded-xl bg-rose-500 px-4 py-2 text-sm font-semibold text-white"><Radio className="h-4 w-4" />Canlı yayın aç</button></div><div className="mb-4 relative"><input value={feedSearch} onChange={(event) => setFeedSearch(event.target.value)} placeholder="Kullanıcı, video veya içerik ara..." className="w-full rounded-2xl border border-slate-100 bg-white px-4 py-3 text-sm shadow-sm outline-none focus:border-sky-300" aria-label="Ana akışta ara" /></div>      <StoriesBar />
       <FirstWeekGuide
         onCreate={() => onCreateClick?.()}
         onDiscover={() => onDiscoverClick?.()}

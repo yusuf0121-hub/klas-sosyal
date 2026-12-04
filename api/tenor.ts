@@ -1,4 +1,7 @@
-export default async function handler(req: any, res: any) {
+type ApiRequest = { method?: string; query: Record<string, string | string[] | undefined> };
+type ApiResponse = { status: (code: number) => ApiResponse; json: (body: unknown) => void };
+
+export default async function handler(req: ApiRequest, res: ApiResponse) {
   if (req.method !== 'GET') return res.status(405).json({ error: 'Method not allowed' });
   const query = typeof req.query.q === 'string' ? req.query.q.trim() : '';
   if (!query) return res.status(400).json({ error: 'Missing query' });

@@ -5,7 +5,7 @@ const SPEED = 120;
 
 type Point = { x: number; y: number };
 
-export default function SnakeGame(_props: { onBack: () => void }) {
+export default function SnakeGame() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [score, setScore] = useState(0);
   const [gameOver, setGameOver] = useState(false);
