@@ -1,4 +1,4 @@
-import { Bell, MessageCircle, Sparkles, ListChecks, Users, Globe2 } from 'lucide-react';
+import { Bell, MessageCircle, Sparkles, ListChecks, Users, Globe2, Grid2X2 } from 'lucide-react';
 import { useTheme } from '@/lib/ThemeProvider';
 
 type Props = {
@@ -10,6 +10,7 @@ type Props = {
   onAssistantClick?: () => void;
   onGroupsClick?: () => void;
   onWebClick?: () => void;
+  onServicesClick?: () => void;
 };
 
 /**
@@ -25,6 +26,7 @@ export default function AppHeader({
   onAssistantClick,
   onGroupsClick,
   onWebClick,
+  onServicesClick,
 }: Props) {
   const { textColor, cardBg, cardBorder, subtextColor } = useTheme();
 
@@ -43,10 +45,12 @@ export default function AppHeader({
           </span>
         </div>
 
-        <div className="flex items-center gap-1.5 shrink-0">
+        <div className="flex max-w-[calc(100vw-8rem)] shrink-0 items-center gap-1.5 overflow-x-auto no-scrollbar sm:max-w-none">
           {onGroupsClick && <button onClick={onGroupsClick} className="relative flex h-10 w-10 items-center justify-center rounded-full transition-all hover:scale-105" style={{ background: cardBg, border: `1px solid ${cardBorder}` }} aria-label="Gruplar"><Users className="h-5 w-5" style={{ color: subtextColor }} /></button>}
 
           {onWebClick && <button onClick={onWebClick} className="relative flex h-10 w-10 items-center justify-center rounded-full transition-all hover:scale-105" style={{ background: cardBg, border: `1px solid ${cardBorder}` }} aria-label="Klas Web"><Globe2 className="h-5 w-5" style={{ color: subtextColor }} /></button>}
+
+          {onServicesClick && <button onClick={onServicesClick} className="relative flex h-10 w-10 items-center justify-center rounded-full transition-all hover:scale-105" style={{ background: cardBg, border: `1px solid ${cardBorder}` }} aria-label="Klas Merkezi"><Grid2X2 className="h-5 w-5" style={{ color: subtextColor }} /></button>}
 
           {onAssistantClick && <button onClick={onAssistantClick} className="relative flex h-10 w-10 items-center justify-center rounded-full transition-all hover:scale-105" style={{ background: cardBg, border: `1px solid ${cardBorder}` }} aria-label="Kişisel asistan"><img src="/klas-ai-logo.jpg" alt="" className="h-7 w-7 rounded-md object-cover" /></button>}
 

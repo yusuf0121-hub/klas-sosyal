@@ -11,8 +11,9 @@ import KlasWebSiteView from '@/components/KlasWebSiteView';
 import {
   KLAS_WEB_SUFFIXES, klasWebAlias, klasWebSitePath, parseKlasWebPath,
   type KlasWebBookmark, type KlasWebDocument, type KlasWebHistoryEntry,
-  type KlasWebSite, type KlasWebSuffix, type KlasWebTheme,
+  type KlasWebSite, type KlasWebSuffix, type KlasWebTheme, type KlasWebInitialSection,
 } from '@/types/klas-web';
+import { parseKlasServiceAddress, type KlasService } from '@/types/klas-services';
 
 type Section = 'discover' | 'sites' | 'create' | 'domains' | 'bookmarks' | 'history' | 'browser' | 'editor';
 type PublicSite = Pick<KlasWebSite, 'id' | 'title' | 'slug' | 'suffix' | 'published' | 'updated_at'>;
@@ -141,11 +142,11 @@ function KlasSiteCard({ site, onOpen, onEdit, onOpenEditor, onPublish, cardBg, c
   </article>;
 }
 
-export default function KlasWebScreen({ onClose, initialAddress, initialDocument }: { onClose: () => void; initialAddress?: string; initialDocument?: KlasWebDocument }) {
+export default function KlasWebScreen({ onClose, onResolveService, initialAddress, initialSection, initialDocument }: { onClose: () => void; onResolveService: (service: KlasService) => void; initialAddress?: string; initialSection?: KlasWebInitialSection; initialDocument?: KlasWebDocument }) {
   const { user, profile } = useAuth();
   const { cardBg, cardBorder, textColor, subtextColor } = useTheme();
   const isVip = profile?.is_vip === true;
-  const [section, setSection] = useState<Section>(initialDocument ? 'create' : initialAddress ? 'browser' : 'discover');
+  const [section, setSection] = useState<Section>(initialDocument ? 'create' : initialAddress ? 'browser' : initialSection ?? 'discover');
   const [pendingInitialDocument, setPendingInitialDocument] = useState<KlasWebDocument | null>(initialDocument ?? null);
   const [selectedSite, setSelectedSite] = useState<KlasWebSite | null>(null);
   const selectedSiteRef = useRef<KlasWebSite | null>(null);
@@ -310,6 +311,22 @@ export default function KlasWebScreen({ onClose, initialAddress, initialDocument
     }
   }, [browserIndex, browserStack, mutateHistory, user]);
 
+  const openServiceAddress = useCallback(async (raw: string) => {
+    const address = parseKlasServiceAddress(raw);
+    if (!address) return false;
+    const { data, error } = await supabase
+      .from('klas_services')
+      .select('service_key,address,title,description,category,icon,route_target,status,sort_order')
+      .eq('address', address)
+      .maybeSingle();
+    if (error || !data) {
+      setNotice('Bu .kls adresi Klas hizmet kayıtlarında bulunamadı.');
+      return true;
+    }
+    onResolveService(data as KlasService);
+    return true;
+  }, [onResolveService]);
+
   const openAlias = useCallback(async (raw: string) => {
     const match = raw.trim().match(/^([a-z0-9]+(?:-[a-z0-9]+)*)\.klas\.(kls|site|game|blog|dev|tech)$/i);
     if (!match) return false;
@@ -327,6 +344,7 @@ export default function KlasWebScreen({ onClose, initialAddress, initialDocument
   const goToAddress = useCallback(async (raw = address) => {
     const input = raw.trim();
     if (!input) return;
+    if (await openServiceAddress(input)) return;
     if (await openAlias(input)) return;
     if (input.startsWith('/web/')) {
       const path = parseKlasWebPath(input.split('?')[0]);
@@ -340,7 +358,7 @@ export default function KlasWebScreen({ onClose, initialAddress, initialDocument
     const safeUrl = safeHttpUrl(candidate);
     if (!safeUrl) { setNotice('Geçerli bir http veya https adresi gir.'); return; }
     navigateTo(safeUrl);
-  }, [address, navigateTo, openAlias]);
+  }, [address, navigateTo, openAlias, openServiceAddress]);
 
   function goBack() {
     if (browserIndex <= 0) return;
@@ -509,7 +527,7 @@ export default function KlasWebScreen({ onClose, initialAddress, initialDocument
         <button type="button" onClick={() => setReloadKey((value) => value + 1)} disabled={!currentUrl} className="rounded-lg border p-2 disabled:opacity-40" style={{ borderColor: cardBorder, color: textColor }} aria-label="Yenile"><RefreshCw className="size-4" /></button>
         <form onSubmit={(event) => { event.preventDefault(); void goToAddress(); }} className="flex min-w-[220px] flex-1 gap-2">
           <label className="sr-only" htmlFor="klas-web-address">Web adresi veya arama</label>
-          <input id="klas-web-address" value={address} onChange={(event) => setAddress(event.target.value)} placeholder="Adres veya web’de ara" className="min-w-0 flex-1 rounded-xl border bg-transparent px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-sky-500" style={{ borderColor: cardBorder, color: textColor }} />
+          <input id="klas-web-address" value={address} onChange={(event) => setAddress(event.target.value)} placeholder="Adres, .kls veya web’de ara" className="min-w-0 flex-1 rounded-xl border bg-transparent px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-sky-500" style={{ borderColor: cardBorder, color: textColor }} />
           <button type="submit" className="rounded-xl bg-slate-900 px-3 text-sm font-semibold text-white">Git</button>
         </form>
         <button type="button" onClick={() => void addBookmark()} disabled={!currentUrl} className="rounded-lg border p-2 disabled:opacity-40" style={{ borderColor: cardBorder, color: textColor }} aria-label="Kaydet"><Bookmark className="size-4" /></button>

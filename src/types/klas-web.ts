@@ -8,6 +8,7 @@ export const KLAS_WEB_SUFFIXES = [
 ] as const;
 
 export type KlasWebSuffix = (typeof KLAS_WEB_SUFFIXES)[number]['value'];
+export type KlasWebInitialSection = 'discover' | 'sites' | 'create' | 'domains';
 export type KlasWebTheme = 'minimal' | 'dark' | 'corporate' | 'colorful';
 export type KlasWebBlockType = 'heading' | 'text' | 'image' | 'button' | 'embed' | 'pricing' | 'contact' | 'divider';
 
