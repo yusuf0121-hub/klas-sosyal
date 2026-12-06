@@ -589,10 +589,15 @@ export default function KlasWebScreen({ onClose, onResolveService, initialAddres
     {notice && section !== 'browser' && <p className="mb-4 rounded-xl border px-4 py-3 text-sm" style={{ background: cardBg, borderColor: cardBorder, color: textColor }} role="status">{notice}</p>}
 
     {section === 'discover' && <section aria-label="Klas Web sitelerini keşfet">
+      <div className="mb-5">
+        <p className="text-sm font-semibold text-sky-600">Klas topluluğunun açık sayfa alanı</p>
+        <h2 className="mt-1 text-2xl font-bold tracking-tight sm:text-3xl" style={{ color: textColor }}>Kendi köşeni oluştur, topluluğu keşfet.</h2>
+        <p className="mt-2 max-w-2xl text-sm leading-relaxed" style={{ color: subtextColor }}>İlgi alanlarını ve çalışmalarını anlatan kişisel sayfanı birkaç adımda hazırla. Yayınla, Klas adresini paylaş ve diğer üyelerin sayfalarına göz at.</p>
+      </div>
       <div className="mb-5 rounded-2xl border p-4 sm:p-5" style={{ background: cardBg, borderColor: cardBorder }}>
-        <div className="flex items-center gap-2"><Compass className="size-5 text-sky-600" /><h2 className="font-semibold" style={{ color: textColor }}>Klas Web’de ara</h2></div>
-        <div className="mt-3 flex gap-2"><label htmlFor="klas-web-search" className="sr-only">Yayınlanmış Klas Web sayfalarında ara</label><input id="klas-web-search" value={filterQuery} onChange={(event) => setFilterQuery(event.target.value)} placeholder="Site adı veya takma ad" className="min-w-0 flex-1 rounded-xl border bg-transparent px-3 py-3 text-sm outline-none focus:ring-2 focus:ring-sky-500" style={{ borderColor: cardBorder, color: textColor }} /><button type="button" onClick={() => setSection('browser')} className="rounded-xl border px-3 text-sm font-semibold" style={{ borderColor: cardBorder, color: textColor }}>Web’de ara</button></div>
-        <p className="mt-2 text-xs leading-relaxed" style={{ color: subtextColor }}>Sadece yayınlanmış Klas Web sayfaları listelenir. Takma adlar uygulama içi adreslerdir; gerçek DNS alan adı değildir.</p>
+        <div className="flex items-center gap-2"><Compass className="size-5 text-sky-600" /><h3 className="font-semibold" style={{ color: textColor }}>Topluluk sayfalarında keşfet</h3></div>
+        <div className="mt-3 flex gap-2"><label htmlFor="klas-web-search" className="sr-only">Yayınlanmış Klas Web sayfalarında ara</label><input id="klas-web-search" value={filterQuery} onChange={(event) => setFilterQuery(event.target.value)} placeholder="Sayfa adı veya takma ad" className="min-w-0 flex-1 rounded-xl border bg-transparent px-3 py-3 text-sm outline-none focus:ring-2 focus:ring-sky-500" style={{ borderColor: cardBorder, color: textColor }} /><button type="button" onClick={() => setSection('browser')} className="rounded-xl border px-3 text-sm font-semibold" style={{ borderColor: cardBorder, color: textColor }}>Web’de ara</button></div>
+        <p className="mt-2 text-xs leading-relaxed" style={{ color: subtextColor }}>Yalnızca yayınladığın sayfalar herkese görünür. Klas adresleri uygulama içinde çalışır; özel alan adı veya DNS kurulumu içermez.</p>
       </div>
       {discovering ? <p className="py-8 text-center text-sm" style={{ color: subtextColor }}>Yayınlanmış sayfalar aranıyor…</p> : renderSiteList(discoveredSites)}
     </section>}
