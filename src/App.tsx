@@ -177,7 +177,6 @@ function MainApp() {
     setViewingProfile(null);
     if (window.location.pathname === '/klas-merkezi') window.history.replaceState({ klasSosyal: true }, '', '/');
     if (next === 'notifications') {
-      setUnreadCount(0);
       setShowNotifPanel(false);
     }
     if (next === 'messages') setUnreadMessages(0);
@@ -302,7 +301,7 @@ function MainApp() {
           )}
           {overlay === 'create' && <CreatePostScreen initialContent={createInitialContent} onPosted={() => { closeOverlay(); setTab('home'); }} />}
           {overlay === 'messages' && <MessagesScreen onChatOpenChange={setChatOpen} />}
-          {overlay === 'notifications' && <NotificationsScreen onProfileClick={openProfile} />}
+          {overlay === 'notifications' && <NotificationsScreen onProfileClick={openProfile} onUnreadChange={setUnreadCount} />}
           {overlay === 'tasks' && <DailyTasksScreen onClose={closeOverlay} />}
           {overlay === 'assistant' && <PersonalAssistant displayName={profile?.display_name ?? undefined} onCreateWebsite={openKlasWebWithDocument} />}
           {overlay === 'groups' && <SocialHubScreen />}

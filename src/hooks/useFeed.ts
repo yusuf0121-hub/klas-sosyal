@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { supabase, type Post } from '@/lib/supabase';
 import { useAuth } from '@/lib/auth';
 
-export function useFeed() {
+export function useFeed(followingOnly = false) {
   const { user } = useAuth();
   const [posts, setPosts] = useState<Post[]>([]);
   const [loading, setLoading] = useState(true);
@@ -11,11 +11,21 @@ export function useFeed() {
   const loadPosts = useCallback(async () => {
     setLoading(true);
     setError(null);
-    const { data, error: err } = await supabase
-      .from('posts')
-      .select('*, profile:profiles!posts_user_id_fkey(*)')
-      .order('created_at', { ascending: false })
-      .limit(50);
+    const [{ data: hiddenRows }, { data: follows }] = await Promise.all([
+      user ? supabase.from('hidden_posts').select('post_id').eq('user_id', user.id) : Promise.resolve({ data: [], error: null }),
+      followingOnly && user ? supabase.from('follows').select('following_id').eq('follower_id', user.id) : Promise.resolve({ data: [], error: null }),
+    ]);
+    const hiddenIds = new Set((hiddenRows ?? []).map((row) => row.post_id));
+    const followedIds = (follows ?? []).map((row) => row.following_id);
+    if (followingOnly && followedIds.length === 0) {
+      setPosts([]);
+      setLoading(false);
+      return;
+    }
+    let postsQuery = supabase.from('posts').select('*, profile:profiles!posts_user_id_fkey(*)').order('created_at', { ascending: false }).limit(50);
+    if (followingOnly) postsQuery = postsQuery.in('user_id', followedIds);
+    const { data: fetchedPosts, error: err } = await postsQuery;
+    const data = (fetchedPosts ?? []).filter((post) => !hiddenIds.has(post.id));
 
     if (err) {
       setError('Gönderiler yüklenemedi.');
@@ -68,7 +78,7 @@ export function useFeed() {
 
     setPosts(enriched);
     setLoading(false);
-  }, [user]);
+  }, [followingOnly, user]);
 
   useEffect(() => {
     loadPosts();

@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Home as HomeIcon, Film, Music2, Radio, RefreshCw, Send } from 'lucide-react';
+import useSWR from 'swr';
+import { Home as HomeIcon, Film, Music2, Radio, RefreshCw, Send, Users } from 'lucide-react';
 import { useFeed } from '@/hooks/useFeed';
 import PostCard from '@/components/PostCard';
 import StoriesBar from '@/components/StoriesBar';
@@ -9,6 +10,8 @@ import YouTubeReelsFeed from '@/components/YouTubeReelsFeed';
 import DailyPromptCard from '@/components/DailyPromptCard';
 import FirstWeekGuide from '@/components/FirstWeekGuide';
 import InviteFriendsCard from '@/components/InviteFriendsCard';
+import { supabase } from '@/lib/supabase';
+import { useAuth } from '@/lib/auth';
 
 type Props = {
   onProfileClick: (userId: string) => void;
@@ -21,12 +24,26 @@ type Props = {
 type FeedMode = 'all' | 'reels' | 'music';
 
 export default function HomeScreen({ onProfileClick, onCreateClick, onCreateWithPrompt, onDiscoverClick, onLiveClick }: Props) {
-  const { posts, loading, error, reload } = useFeed();
+  const { user } = useAuth();
+  const { data: followingOnly = false, mutate: mutateFollowingOnly } = useSWR<boolean>(user ? ['feed-preference', user.id] : null, async () => {
+    const { data, error } = await supabase.from('user_feed_preferences').select('following_only').eq('user_id', user!.id).maybeSingle();
+    if (error) throw error;
+    return data?.following_only ?? false;
+  });
+  const { posts, loading, error, reload } = useFeed(followingOnly);
   const [mode, setMode] = useState<FeedMode>('all');
   const [feedSearch, setFeedSearch] = useState('');
 
   const isReelsMode = () => mode === 'reels';
   const isMediaMode = () => mode !== 'all';
+
+  async function changeFeedScope(next: boolean) {
+    if (!user) return;
+    const previous = followingOnly;
+    await mutateFollowingOnly(next, { revalidate: false });
+    const { error: saveError } = await supabase.from('user_feed_preferences').upsert({ user_id: user.id, following_only: next, updated_at: new Date().toISOString() }, { onConflict: 'user_id' });
+    if (saveError) await mutateFollowingOnly(previous, { revalidate: false });
+  }
 
   return (
     <div className={isReelsMode() ? 'fixed inset-0 z-30 overflow-hidden bg-black' : 'mx-auto max-w-xl px-4 py-6 pb-24'}>
@@ -43,7 +60,11 @@ export default function HomeScreen({ onProfileClick, onCreateClick, onCreateWith
         </button>
       </div>
 
-      {mode === 'all' && <><div className="mb-4 flex gap-2"><button type="button" onClick={onLiveClick} className="flex items-center gap-2 rounded-xl bg-rose-500 px-4 py-2 text-sm font-semibold text-white"><Radio className="h-4 w-4" />Canlı yayın aç</button></div><div className="mb-4 relative"><input value={feedSearch} onChange={(event) => setFeedSearch(event.target.value)} placeholder="Kullanıcı, video veya içerik ara..." className="w-full rounded-2xl border border-slate-100 bg-white px-4 py-3 text-sm shadow-sm outline-none focus:border-sky-300" aria-label="Ana akışta ara" /></div>      <StoriesBar />
+      {mode === 'all' && <><div className="mb-4 flex gap-2"><button type="button" onClick={onLiveClick} className="flex items-center gap-2 rounded-xl bg-rose-500 px-4 py-2 text-sm font-semibold text-white"><Radio className="h-4 w-4" />Canlı yayın aç</button></div><div className="mb-4 relative"><input value={feedSearch} onChange={(event) => setFeedSearch(event.target.value)} placeholder="Kullanıcı, video veya içerik ara..." className="w-full rounded-2xl border border-slate-100 bg-white px-4 py-3 text-sm shadow-sm outline-none focus:border-sky-300" aria-label="Ana akışta ara" /></div>      <div className="mb-4 flex gap-2" role="group" aria-label="Akış kapsamı">
+        <button type="button" onClick={() => void changeFeedScope(false)} aria-pressed={!followingOnly} className={`rounded-xl px-3 py-2 text-sm font-semibold ${!followingOnly ? 'bg-sky-500 text-white' : 'border border-slate-200 bg-white text-slate-600'}`}>Herkes</button>
+        <button type="button" onClick={() => void changeFeedScope(true)} aria-pressed={followingOnly} className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-semibold ${followingOnly ? 'bg-sky-500 text-white' : 'border border-slate-200 bg-white text-slate-600'}`}><Users className="h-4 w-4" />Takip ettiklerim</button>
+      </div>
+      <StoriesBar />
       <FirstWeekGuide
         onCreate={() => onCreateClick?.()}
         onDiscover={() => onDiscoverClick?.()}
@@ -99,7 +120,7 @@ export default function HomeScreen({ onProfileClick, onCreateClick, onCreateWith
       ) : (
         <div className="space-y-4">
           {posts.filter((p) => !feedSearch.trim() || `${p.content ?? ''} ${p.profile?.display_name ?? ''}`.toLocaleLowerCase('tr-TR').includes(feedSearch.toLocaleLowerCase('tr-TR'))).map((p) => (
-            <PostCard key={p.id} post={p} onProfileClick={onProfileClick} onPostDeleted={reload} />
+            <PostCard key={p.id} post={p} onProfileClick={onProfileClick} onPostDeleted={reload} onPostHidden={reload} />
           ))}
         </div>
       )}

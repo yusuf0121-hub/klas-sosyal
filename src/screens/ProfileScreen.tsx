@@ -3,7 +3,7 @@ import {
   Settings, UserPlus, UserCheck, ArrowLeft, Save, Award, BadgeCheck,
   X, Shield, Crown, Bookmark, Camera, Grid3x3, Gamepad2, Palette,
 } from 'lucide-react';
-import { supabase, type Profile, type Post } from '@/lib/supabase';
+import { supabase, type Profile, type Post, type SavedPostCollection } from '@/lib/supabase';
 import { useAuth } from '@/lib/auth';
 import { timeAgo } from '@/lib/utils';
 import { uploadAvatar } from '@/lib/upload';
@@ -49,6 +49,11 @@ export default function ProfileScreen({ userId, onBack, onProfileClick, isAdmin,
   const [profile, setProfile] = useState<Profile | null>(null);
   const [posts, setPosts] = useState<Post[]>([]);
   const [savedPosts, setSavedPosts] = useState<Post[]>([]);
+  const [savedCollections, setSavedCollections] = useState<SavedPostCollection[]>([]);
+  const [savedCollectionIds, setSavedCollectionIds] = useState<Record<string, string | null>>({});
+  const [collectionFilter, setCollectionFilter] = useState('all');
+  const [newCollectionName, setNewCollectionName] = useState('');
+  const [collectionError, setCollectionError] = useState('');
   const [loading, setLoading] = useState(true);
   const [isFollowing, setIsFollowing] = useState(false);
   const [followerCount, setFollowerCount] = useState(0);
@@ -86,12 +91,15 @@ export default function ProfileScreen({ userId, onBack, onProfileClick, isAdmin,
       setPosts((userPosts ?? []) as Post[]);
 
       if (isOwn) {
-        const { data: saved } = await supabase
-          .from('saved_posts')
-          .select('post:posts(*, profile:profiles!posts_user_id_fkey(*))')
-          .eq('user_id', userId)
-          .order('created_at', { ascending: false });
-        if (active) setSavedPosts(((saved ?? []).map((s) => s.post as unknown as Post).filter(Boolean)));
+        const [{ data: saved }, { data: collections }] = await Promise.all([
+          supabase.from('saved_posts').select('post_id,collection_id,post:posts(*, profile:profiles!posts_user_id_fkey(*))').eq('user_id', userId).order('created_at', { ascending: false }),
+          supabase.from('saved_post_collections').select('*').eq('user_id', userId).order('created_at', { ascending: true }),
+        ]);
+        if (active) {
+          setSavedPosts(((saved ?? []).map((row) => row.post as unknown as Post).filter(Boolean)));
+          setSavedCollectionIds(Object.fromEntries((saved ?? []).map((row) => [row.post_id, row.collection_id])));
+          setSavedCollections((collections ?? []) as SavedPostCollection[]);
+        }
       }
 
       const { count: fc } = await supabase.from('follows').select('*', { count: 'exact', head: true }).eq('following_id', userId);
@@ -121,8 +129,28 @@ export default function ProfileScreen({ userId, onBack, onProfileClick, isAdmin,
       setIsFollowing(true);
       setFollowerCount((c) => c + 1);
       await supabase.from('follows').insert({ follower_id: user.id, following_id: userId });
-      await supabase.rpc('ensure_dm', { p_other_user_id: userId });
     }
+  }
+
+  async function createSavedCollection(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!user || !newCollectionName.trim()) return;
+    const name = newCollectionName.trim().slice(0, 40);
+    const { data, error } = await supabase.from('saved_post_collections').insert({ user_id: user.id, name }).select('*').single();
+    if (error || !data) {
+      setCollectionError(error?.code === '23505' ? 'Bu koleksiyon adı zaten kullanılıyor.' : 'Koleksiyon oluşturulamadı.');
+      return;
+    }
+    setSavedCollections((items) => [...items, data as SavedPostCollection]);
+    setNewCollectionName('');
+    setCollectionError('');
+  }
+
+  async function moveSavedPost(postId: string, collectionId: string) {
+    if (!user) return;
+    const nextId = collectionId || null;
+    const { error } = await supabase.from('saved_posts').update({ collection_id: nextId }).eq('user_id', user.id).eq('post_id', postId);
+    if (!error) setSavedCollectionIds((items) => ({ ...items, [postId]: nextId }));
   }
 
   function startEdit() {
@@ -349,30 +377,42 @@ export default function ProfileScreen({ userId, onBack, onProfileClick, isAdmin,
       )}
 
       {/* Gönderiler / Kaydedilenler */}
-      <div className={`space-y-4 mt-4 ${isOwn && (postTab === 'games' || postTab === 'themes') ? 'hidden' : ''}`}>
+      <div className={`mt-4 flex flex-col gap-4 ${isOwn && (postTab === 'games' || postTab === 'themes') ? 'hidden' : ''}`}>
         {postTab === 'saved' && isOwn ? (
-          savedPosts.length === 0 ? (
-            <div className="text-center py-12">
-              <Bookmark className="w-12 h-12 text-slate-200 mx-auto mb-3" />
-              <p className="text-sm text-slate-400">Henüz kaydedilen gönderi yok.</p>
+          <>
+            <form onSubmit={createSavedCollection} className="flex gap-2 rounded-2xl border border-slate-100 bg-white p-3 shadow-sm">
+              <label className="sr-only" htmlFor="saved-collection-name">Yeni koleksiyon adı</label>
+              <input id="saved-collection-name" value={newCollectionName} onChange={(event) => setNewCollectionName(event.target.value)} maxLength={40} placeholder="Yeni koleksiyon adı" className="min-w-0 flex-1 rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-sky-400 focus:outline-none" />
+              <button type="submit" disabled={!newCollectionName.trim()} className="rounded-xl bg-sky-500 px-3 py-2 text-sm font-semibold text-white disabled:opacity-40">Oluştur</button>
+            </form>
+            {collectionError && <p role="alert" className="text-sm text-rose-600">{collectionError}</p>}
+            <div className="flex gap-2 overflow-x-auto pb-1" role="group" aria-label="Kaydedilen koleksiyonları">
+              {[{ id: 'all', name: 'Tümü' }, { id: 'uncategorized', name: 'Koleksiyonsuz' }, ...savedCollections].map((collection) => (
+                <button key={collection.id} type="button" aria-pressed={collectionFilter === collection.id} onClick={() => setCollectionFilter(collection.id)} className={`shrink-0 rounded-xl px-3 py-2 text-sm font-medium ${collectionFilter === collection.id ? 'bg-slate-900 text-white' : 'border border-slate-200 bg-white text-slate-600'}`}>{collection.name}</button>
+              ))}
             </div>
-          ) : (
-            savedPosts.map((p) => (
-              <PostCard key={p.id} post={{ ...p, profile: p.profile ?? undefined }} onProfileClick={onProfileClick} />
-            ))
-          )
+            {savedPosts.filter((post) => collectionFilter === 'all' || (collectionFilter === 'uncategorized' ? !savedCollectionIds[post.id] : savedCollectionIds[post.id] === collectionFilter)).length === 0 ? (
+              <div className="rounded-2xl border border-slate-100 bg-white py-12 text-center">
+                <Bookmark className="mx-auto mb-3 h-12 w-12 text-slate-200" />
+                <p className="text-sm text-slate-400">Bu koleksiyonda kaydedilen gönderi yok.</p>
+              </div>
+            ) : savedPosts.filter((post) => collectionFilter === 'all' || (collectionFilter === 'uncategorized' ? !savedCollectionIds[post.id] : savedCollectionIds[post.id] === collectionFilter)).map((post) => (
+              <div key={post.id} className="flex flex-col gap-2">
+                <label className="flex items-center gap-2 self-end text-xs text-slate-500">Koleksiyon
+                  <select aria-label={`${post.profile?.display_name ?? 'Gönderi'} koleksiyonu`} value={savedCollectionIds[post.id] ?? ''} onChange={(event) => void moveSavedPost(post.id, event.target.value)} className="rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-sm text-slate-700">
+                    <option value="">Koleksiyonsuz</option>
+                    {savedCollections.map((collection) => <option key={collection.id} value={collection.id}>{collection.name}</option>)}
+                  </select>
+                </label>
+                <PostCard post={{ ...post, saved_by_me: true, profile: post.profile ?? undefined }} onProfileClick={onProfileClick} onSaveChange={(isSaved) => { if (!isSaved) setSavedPosts((items) => items.filter((item) => item.id !== post.id)); }} />
+              </div>
+            ))}
+          </>
         ) : posts.length === 0 ? (
-          <div className="text-center py-12">
-            <p className="text-sm text-slate-400">Henüz gönderi yok.</p>
-          </div>
+          <div className="py-12 text-center"><p className="text-sm text-slate-400">Henüz gönderi yok.</p></div>
         ) : (
-          posts.map((p) => (
-            <PostCard
-              key={p.id}
-              post={{ ...p, profile: p.profile ?? (isOwn ? myProfile ?? undefined : undefined) }}
-              onProfileClick={onProfileClick}
-              onPostDeleted={() => setPosts((prev) => prev.filter((x) => x.id !== p.id))}
-            />
+          posts.map((post) => (
+            <PostCard key={post.id} post={{ ...post, profile: post.profile ?? (isOwn ? myProfile ?? undefined : undefined) }} onProfileClick={onProfileClick} onPostDeleted={() => setPosts((items) => items.filter((item) => item.id !== post.id))} />
           ))
         )}
       </div>

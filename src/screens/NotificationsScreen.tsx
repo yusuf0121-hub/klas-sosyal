@@ -1,50 +1,70 @@
-import { useEffect, useState } from 'react';
-import { Heart, MessageCircle, UserPlus, Bell, AtSign, Info } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { AtSign, Bell, CheckCheck, Heart, Info, MessageCircle, UserPlus } from 'lucide-react';
 import { supabase, type Notification } from '@/lib/supabase';
 import { useAuth } from '@/lib/auth';
+import { useTheme } from '@/lib/ThemeProvider';
 import { timeAgo } from '@/lib/utils';
 import Avatar from '@/components/Avatar';
 
 type Props = {
   onProfileClick: (userId: string) => void;
+  onUnreadChange?: (count: number) => void;
 };
 
-export default function NotificationsScreen({ onProfileClick }: Props) {
+type Filter = 'all' | 'unread';
+
+export default function NotificationsScreen({ onProfileClick, onUnreadChange }: Props) {
   const { user } = useAuth();
+  const { cardBg, cardBorder, textColor, subtextColor } = useTheme();
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [loading, setLoading] = useState(true);
+  const [filter, setFilter] = useState<Filter>('all');
+  const unreadCount = useMemo(() => notifications.filter((item) => !item.read).length, [notifications]);
+
+  const load = useCallback(async () => {
+    if (!user) return;
+    const { data } = await supabase
+      .from('notifications')
+      .select('*, actor:profiles!notifications_actor_id_fkey(*), post:posts(*)')
+      .eq('user_id', user.id)
+      .order('created_at', { ascending: false })
+      .limit(100);
+    setNotifications((data ?? []) as Notification[]);
+    setLoading(false);
+  }, [user]);
 
   useEffect(() => {
     if (!user) return;
-    let active = true;
+    void load();
+    const channel = supabase.channel(`notifications-${user.id}`)
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'notifications', filter: `user_id=eq.${user.id}` }, () => { void load(); })
+      .subscribe();
+    return () => { void supabase.removeChannel(channel); };
+  }, [load, user]);
 
-    async function load() {
-      const { data } = await supabase
-        .from('notifications')
-        .select('*, actor:profiles!notifications_actor_id_fkey(*), post:posts(*)')
-        .eq('user_id', user!.id)
-        .order('created_at', { ascending: false })
-        .limit(50);
+  useEffect(() => { onUnreadChange?.(unreadCount); }, [onUnreadChange, unreadCount]);
 
-      if (!active) return;
-      setNotifications((data ?? []) as Notification[]);
-      setLoading(false);
+  async function markAllRead() {
+    if (!user || unreadCount === 0) return;
+    const { error } = await supabase.from('notifications').update({ read: true }).eq('user_id', user.id).eq('read', false);
+    if (!error) setNotifications((items) => items.map((item) => ({ ...item, read: true })));
+  }
 
-      await supabase.from('notifications').update({ read: true }).eq('user_id', user!.id).eq('read', false);
+  async function openNotification(notification: Notification) {
+    if (!notification.read) {
+      const { error } = await supabase.from('notifications').update({ read: true }).eq('id', notification.id).eq('user_id', user?.id);
+      if (!error) setNotifications((items) => items.map((item) => item.id === notification.id ? { ...item, read: true } : item));
     }
-    load();
-    const channel = supabase.channel(`notifications-${user.id}`).on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'notifications', filter: `user_id=eq.${user.id}` }, () => { load(); }).subscribe();
-
-    return () => { active = false; void supabase.removeChannel(channel); };
-  }, [user]);
+    if (notification.actor_id) onProfileClick(notification.actor_id);
+  }
 
   const iconFor = (type: Notification['type']) => {
-    if (type === 'like') return <Heart className="w-4 h-4 text-rose-500 fill-current" />;
-    if (type === 'comment') return <MessageCircle className="w-4 h-4 text-sky-500" />;
-    if (type === 'message') return <MessageCircle className="w-4 h-4 text-violet-500" />;
-    if (type === 'mention') return <AtSign className="w-4 h-4 text-amber-500" />;
-    if (type === 'system') return <Info className="w-4 h-4 text-slate-500" />;
-    return <UserPlus className="w-4 h-4 text-emerald-500" />;
+    if (type === 'like') return <Heart className="h-4 w-4 text-rose-500 fill-current" />;
+    if (type === 'comment') return <MessageCircle className="h-4 w-4 text-sky-500" />;
+    if (type === 'message') return <MessageCircle className="h-4 w-4 text-violet-500" />;
+    if (type === 'mention') return <AtSign className="h-4 w-4 text-amber-500" />;
+    if (type === 'system') return <Info className="h-4 w-4 text-slate-500" />;
+    return <UserPlus className="h-4 w-4 text-emerald-500" />;
   };
 
   const textFor = (type: Notification['type']) => {
@@ -56,51 +76,50 @@ export default function NotificationsScreen({ onProfileClick }: Props) {
     return 'seni takip etmeye başladı.';
   };
 
+  const visibleNotifications = notifications.filter((item) => filter === 'all' || !item.read);
+
   return (
-    <div className="max-w-xl mx-auto px-4 py-6 pb-24">
-      <h1 className="text-2xl font-bold text-slate-900 mb-6">Bildirimler</h1>
+    <div className="mx-auto max-w-xl px-4 py-6 pb-24">
+      <div className="mb-5 flex items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold" style={{ color: textColor }}>Bildirimler</h1>
+          <p className="mt-1 text-sm" style={{ color: subtextColor }}>{unreadCount ? `${unreadCount} okunmamış bildirim` : 'Hepsi güncel'}</p>
+        </div>
+        <button type="button" onClick={() => void markAllRead()} disabled={!unreadCount} className="inline-flex items-center gap-2 rounded-xl border px-3 py-2 text-sm font-medium disabled:opacity-40" style={{ background: cardBg, borderColor: cardBorder, color: textColor }}>
+          <CheckCheck className="h-4 w-4" /> Tümünü okundu yap
+        </button>
+      </div>
+
+      <div className="mb-4 flex gap-2" role="tablist" aria-label="Bildirim filtresi">
+        {([{ id: 'all', label: 'Tümü' }, { id: 'unread', label: `Okunmamış${unreadCount ? ` · ${unreadCount}` : ''}` }] as const).map((item) => (
+          <button key={item.id} type="button" role="tab" aria-selected={filter === item.id} onClick={() => setFilter(item.id)} className={`rounded-xl px-4 py-2 text-sm font-semibold ${filter === item.id ? 'bg-sky-500 text-white' : 'border'}`} style={filter === item.id ? undefined : { background: cardBg, borderColor: cardBorder, color: subtextColor }}>{item.label}</button>
+        ))}
+      </div>
 
       {loading ? (
-        <div className="space-y-3">
-          {[1, 2, 3, 4].map((i) => (
-            <div key={i} className="flex items-center gap-3 p-3 bg-white rounded-xl border border-slate-100 animate-pulse">
-              <div className="w-12 h-12 bg-slate-100 rounded-full" />
-              <div className="flex-1 h-4 bg-slate-100 rounded" />
-            </div>
-          ))}
+        <div className="flex flex-col gap-3" aria-label="Bildirimler yükleniyor">
+          {[1, 2, 3, 4].map((item) => <div key={item} className="h-16 animate-pulse rounded-xl border" style={{ background: cardBg, borderColor: cardBorder }} />)}
         </div>
-      ) : notifications.length === 0 ? (
-        <div className="text-center py-20">
-          <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-slate-100 mb-4">
-            <Bell className="w-8 h-8 text-slate-400" />
-          </div>
-          <h3 className="font-semibold text-slate-700">Bildirim yok</h3>
-          <p className="text-sm text-slate-400 mt-1">Etkileşimler burada görünecek.</p>
+      ) : visibleNotifications.length === 0 ? (
+        <div className="rounded-2xl border py-16 text-center" style={{ background: cardBg, borderColor: cardBorder }}>
+          <Bell className="mx-auto mb-3 h-9 w-9" style={{ color: subtextColor }} />
+          <h2 className="font-semibold" style={{ color: textColor }}>{filter === 'unread' ? 'Okunmamış bildirim yok' : 'Bildirim yok'}</h2>
+          <p className="mt-1 text-sm" style={{ color: subtextColor }}>{filter === 'unread' ? 'Yeni etkileşimler burada görünecek.' : 'Etkileşimlerin burada görünecek.'}</p>
         </div>
       ) : (
-        <div className="space-y-2">
-          {notifications.map((n) => (
-            <button
-              key={n.id}
-              onClick={() => n.actor_id && onProfileClick(n.actor_id)}
-              className="w-full flex items-center gap-3 p-3 bg-white rounded-xl border border-slate-100 shadow-sm hover:shadow-md hover:border-sky-200 transition-all text-left"
-            >
-              <div className="relative shrink-0">
-                <Avatar name={n.actor?.display_name ?? '?'} id={n.actor_id} url={n.actor?.avatar_url} profile={n.actor} size="md" />
-                <div className="absolute -bottom-1 -right-1 w-5 h-5 bg-white rounded-full flex items-center justify-center shadow-sm">
-                  {iconFor(n.type)}
-                </div>
-              </div>
-              <div className="flex-1 min-w-0">
-                <p className="text-sm text-slate-700">
-                  <span className="font-semibold text-slate-900">{n.actor?.display_name}</span>{' '}
-                  {textFor(n.type)}
-                </p>
-                {n.post?.content && (
-                  <p className="text-xs text-slate-400 truncate mt-0.5">"{n.post.content}"</p>
-                )}
-              </div>
-              <span className="text-xs text-slate-400 shrink-0">{timeAgo(n.created_at)}</span>
+        <div className="flex flex-col gap-2">
+          {visibleNotifications.map((item) => (
+            <button key={item.id} type="button" onClick={() => void openNotification(item)} className="flex w-full items-center gap-3 rounded-xl border p-3 text-left transition hover:border-sky-300" style={{ background: cardBg, borderColor: cardBorder }}>
+              <span className="relative shrink-0">
+                <Avatar name={item.actor?.display_name ?? '?'} id={item.actor_id} url={item.actor?.avatar_url} profile={item.actor} size="md" />
+                <span className="absolute -bottom-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full bg-background shadow-sm">{iconFor(item.type)}</span>
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-sm" style={{ color: textColor }}><strong>{item.actor?.display_name ?? 'Klas Sosyal'}</strong>{' '}{textFor(item.type)}</span>
+                {item.post?.content && <span className="mt-0.5 block truncate text-xs" style={{ color: subtextColor }}>{item.post.content}</span>}
+                <span className="mt-1 block text-xs" style={{ color: subtextColor }}>{timeAgo(item.created_at)}</span>
+              </span>
+              {!item.read && <span aria-label="Okunmadı" className="h-2.5 w-2.5 shrink-0 rounded-full bg-sky-500" />}
             </button>
           ))}
         </div>

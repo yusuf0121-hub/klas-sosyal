@@ -54,6 +54,13 @@ export type PurchasedTheme = {
   purchased_at: string;
 };
 
+export type SavedPostCollection = {
+  id: string;
+  user_id: string;
+  name: string;
+  created_at: string;
+};
+
 export type Post = {
   id: string;
   user_id: string;
@@ -146,6 +153,10 @@ export type Conversation = {
   created_at: string;
   members?: Profile[];
   last_message?: Message;
+  unread_count?: number;
+  is_pinned?: boolean;
+  is_request?: boolean;
+  request_sender_id?: string;
 };
 
 export type Message = {
@@ -153,10 +164,12 @@ export type Message = {
   conversation_id: string;
   sender_id: string;
   content: string | null;
+  body?: string | null;
   image_url: string | null;
   video_url: string | null;
   scheduled_at?: string | null;
   delivered_at?: string | null;
+  read_at?: string | null;
   created_at: string;
   profile?: Profile;
 };

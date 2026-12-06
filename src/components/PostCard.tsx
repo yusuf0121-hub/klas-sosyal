@@ -1,7 +1,7 @@
 import { useState, useRef } from 'react';
 import {
   Heart, MessageCircle, Trash2, Send, Bookmark, Share2, BadgeCheck,
-  ThumbsUp, Laugh, Smile, Frown, Flag, Reply, CornerDownRight, X,
+  ThumbsUp, Laugh, Smile, Frown, Flag, Reply, CornerDownRight, X, EyeOff,
 } from 'lucide-react';
 import { supabase, type Post, type Comment } from '@/lib/supabase';
 import { useAuth } from '@/lib/auth';
@@ -23,9 +23,11 @@ type Props = {
   post: Post;
   onProfileClick?: (userId: string) => void;
   onPostDeleted?: () => void;
+  onPostHidden?: () => void;
+  onSaveChange?: (saved: boolean) => void;
 };
 
-export default function PostCard({ post, onProfileClick, onPostDeleted }: Props) {
+export default function PostCard({ post, onProfileClick, onPostDeleted, onPostHidden, onSaveChange }: Props) {
   const { user } = useAuth();
   const { isDark, textColor, subtextColor, cardBg, cardBorder } = useTheme();
   const [liked, setLiked] = useState(post.liked_by_me ?? false);
@@ -45,6 +47,7 @@ export default function PostCard({ post, onProfileClick, onPostDeleted }: Props)
   const [showReportModal, setShowReportModal] = useState(false);
   const [reportReason, setReportReason] = useState('');
   const [editing, setEditing] = useState(false);
+  const [dismissed, setDismissed] = useState(false);
   const [editedContent, setEditedContent] = useState(post.content);
   const reactionTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -91,7 +94,7 @@ export default function PostCard({ post, onProfileClick, onPostDeleted }: Props)
         .upsert({ post_id: post.id, user_id: user.id, type }, { onConflict: 'post_id,user_id' });
       // Also sync likes table for backward compatibility
       if (type === 'like') {
-        await supabase.from('likes').upsert({ post_id: post.id, user_id: user.id }, { onConflict: 'post_id,user_id' });
+        await supabase.from('likes').upsert({ post_id: post.id, user_id: user.id }, { onConflict: 'post_id,user_id', ignoreDuplicates: true });
       } else {
         await supabase.from('likes').delete().eq('post_id', post.id).eq('user_id', user.id);
       }
@@ -110,12 +113,21 @@ export default function PostCard({ post, onProfileClick, onPostDeleted }: Props)
 
   async function toggleSave() {
     if (!user) return;
-    if (saved) {
-      setSaved(false);
-      await supabase.from('saved_posts').delete().eq('post_id', post.id).eq('user_id', user.id);
-    } else {
-      setSaved(true);
-      await supabase.from('saved_posts').insert({ post_id: post.id, user_id: user.id });
+    const nextSaved = !saved;
+    setSaved(nextSaved);
+    const { error } = nextSaved
+      ? await supabase.from('saved_posts').upsert({ post_id: post.id, user_id: user.id }, { onConflict: 'post_id,user_id', ignoreDuplicates: true })
+      : await supabase.from('saved_posts').delete().eq('post_id', post.id).eq('user_id', user.id);
+    if (error) setSaved(!nextSaved);
+    else onSaveChange?.(nextSaved);
+  }
+
+  async function hidePost() {
+    if (!user) return;
+    const { error } = await supabase.from('hidden_posts').insert({ user_id: user.id, post_id: post.id });
+    if (!error || error.code === '23505') {
+      setDismissed(true);
+      onPostHidden?.();
     }
   }
 
@@ -214,6 +226,8 @@ export default function PostCard({ post, onProfileClick, onPostDeleted }: Props)
   const activeReaction = REACTIONS.find((r) => r.type === currentReaction);
   const neonClass = hasMedia && isDark ? 'neon-pulse-glow' : '';
 
+  if (dismissed) return null;
+
   return (
     <article
       className={`rounded-2xl overflow-hidden transition-shadow ${neonClass}`}
@@ -248,13 +262,20 @@ export default function PostCard({ post, onProfileClick, onPostDeleted }: Props)
             <Trash2 className="w-4 h-4" />
           </button></div>
         ) : (
-          <button
-            onClick={() => setShowReportModal(true)}
-            className="p-2 rounded-lg transition-colors hover:bg-amber-500/10"
-            style={{ color: subtextColor }}
-          >
-            <Flag className="w-4 h-4" />
-          </button>
+          <div className="flex items-center gap-1">
+            <button type="button" onClick={() => void hidePost()} aria-label="Bu gönderiyi akışımda gizle" title="Daha az göster" className="rounded-lg p-2 transition-colors hover:bg-slate-500/10" style={{ color: subtextColor }}>
+              <EyeOff className="h-4 w-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowReportModal(true)}
+              aria-label="Gönderiyi şikayet et"
+              className="p-2 rounded-lg transition-colors hover:bg-amber-500/10"
+              style={{ color: subtextColor }}
+            >
+              <Flag className="w-4 h-4" />
+            </button>
+          </div>
         )}
       </div>
 

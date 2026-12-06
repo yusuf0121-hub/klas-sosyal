@@ -14,6 +14,7 @@ type Props = {
 };
 
 type SearchMode = 'all' | 'reels' | 'posts' | 'users' | 'websites' | 'trends' | 'media';
+type DateFilter = 'any' | 'day' | 'week' | 'month';
 type YouTubeResult = { id: string; title: string; channelTitle: string; thumbnail: string };
 type PublicSite = Pick<KlasWebSite, 'id' | 'user_id' | 'title' | 'slug' | 'suffix' | 'published' | 'updated_at'>;
 type SearchResults = {
@@ -63,6 +64,8 @@ export default function SearchScreen({ onProfileClick, onOpenKlasWeb }: Props) {
   const [query, setQuery] = useState('');
   const [debouncedQuery, setDebouncedQuery] = useState('');
   const [mode, setMode] = useState<SearchMode>('all');
+  const [dateFilter, setDateFilter] = useState<DateFilter>('any');
+  const [mediaOnly, setMediaOnly] = useState(false);
   const [notice, setNotice] = useState('');
 
   useEffect(() => {
@@ -150,6 +153,11 @@ export default function SearchScreen({ onProfileClick, onOpenKlasWeb }: Props) {
     },
   );
 
+  const cutoff = dateFilter === 'day' ? Date.now() - 86_400_000 : dateFilter === 'week' ? Date.now() - 7 * 86_400_000 : dateFilter === 'month' ? Date.now() - 30 * 86_400_000 : 0;
+  const matchesFilters = (post: Post) => new Date(post.created_at).getTime() >= cutoff && (!mediaOnly || Boolean(post.image_url || post.video_url || post.gif_url || post.music_url));
+  const filteredPosts = results.posts.filter(matchesFilters);
+  const filteredReels = results.reels.filter(matchesFilters);
+
   async function submitSearch(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const match = query.trim().match(/^([a-z0-9]+(?:-[a-z0-9]+)*)\.klas\.(kls|site|game|blog|dev|tech)$/i);
@@ -177,13 +185,17 @@ export default function SearchScreen({ onProfileClick, onOpenKlasWeb }: Props) {
       <label htmlFor="social-web-search" className="sr-only">Kullanıcı, gönderi, Reels veya Klas Web sitesi ara</label>
       <input id="social-web-search" type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Kullanıcı, gönderi, Reels veya web sitesi ara…" className="w-full rounded-xl border border-slate-200 bg-white py-3 pl-11 pr-4 text-sm shadow-sm transition focus:border-sky-400 focus:outline-none focus:ring-1 focus:ring-sky-400" />
     </form>
+    {(mode === 'all' || mode === 'posts' || mode === 'reels' || mode === 'media') && <div className="mb-5 flex flex-wrap items-center gap-3 rounded-xl border border-slate-100 bg-white p-3">
+      <label className="flex items-center gap-2 text-sm text-slate-600">Tarih<select value={dateFilter} onChange={(event) => setDateFilter(event.target.value as DateFilter)} className="rounded-lg border border-slate-200 bg-white px-2 py-1.5"><option value="any">Her zaman</option><option value="day">Son 24 saat</option><option value="week">Son 7 gün</option><option value="month">Son 30 gün</option></select></label>
+      <label className="ml-auto flex items-center gap-2 text-sm text-slate-600"><input type="checkbox" checked={mediaOnly} onChange={(event) => setMediaOnly(event.target.checked)} />Medya içerenler</label>
+    </div>}
     {notice && <p role="status" className="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">{notice}</p>}
 
     {searching ? <div className="flex items-center justify-center gap-2 py-14 text-sm text-slate-400"><span className="size-4 animate-spin rounded-full border-2 border-slate-300 border-t-sky-500" />Aranıyor…</div> : mode === 'all' ? (
       debouncedQuery ? <div className="flex flex-col gap-6">
         <section><h2 className="mb-3 text-sm font-semibold text-slate-700">Kullanıcılar</h2>{results.users.length ? userList(results.users) : <p className="text-sm text-slate-400">Kullanıcı bulunamadı.</p>}</section>
-        <section><h2 className="mb-3 text-sm font-semibold text-slate-700">Gönderiler</h2>{results.posts.length ? <div className="flex flex-col gap-3">{results.posts.map((post) => <PostCard key={post.id} post={post} onProfileClick={onProfileClick} />)}</div> : <p className="text-sm text-slate-400">Gönderi bulunamadı.</p>}</section>
-        <section><h2 className="mb-3 text-sm font-semibold text-slate-700">Reels</h2>{results.reels.length ? <div className="grid grid-cols-2 gap-3">{results.reels.map((post) => <button key={post.id} type="button" onClick={() => onProfileClick(post.user_id)} className="overflow-hidden rounded-xl bg-slate-900 text-left"><video src={post.video_url ?? undefined} muted playsInline className="h-36 w-full object-cover" /><span className="block truncate p-2 text-xs text-white">{post.content || 'Reels'}</span></button>)}</div> : <p className="text-sm text-slate-400">Reels bulunamadı.</p>}</section>
+        <section><h2 className="mb-3 text-sm font-semibold text-slate-700">Gönderiler</h2>{filteredPosts.length ? <div className="flex flex-col gap-3">{filteredPosts.map((post) => <PostCard key={post.id} post={post} onProfileClick={onProfileClick} />)}</div> : <p className="text-sm text-slate-400">Gönderi bulunamadı.</p>}</section>
+        <section><h2 className="mb-3 text-sm font-semibold text-slate-700">Reels</h2>{filteredReels.length ? <div className="grid grid-cols-2 gap-3">{filteredReels.map((post) => <button key={post.id} type="button" onClick={() => onProfileClick(post.user_id)} className="overflow-hidden rounded-xl bg-slate-900 text-left"><video src={post.video_url ?? undefined} muted playsInline className="h-36 w-full object-cover" /><span className="block truncate p-2 text-xs text-white">{post.content || 'Reels'}</span></button>)}</div> : <p className="text-sm text-slate-400">Reels bulunamadı.</p>}</section>
         <section><h2 className="mb-3 text-sm font-semibold text-slate-700">Web Siteleri</h2>{siteCards(results.websites)}</section>
       </div> : <div className="rounded-2xl border border-slate-100 bg-white p-6 text-center"><Globe2 className="mx-auto size-8 text-sky-600" /><p className="mt-3 text-sm font-medium text-slate-800">Klas Sosyal ve Klas Web’de ara</p><p className="mt-1 text-sm text-slate-500">Bir arama terimi yaz veya bir Klas takma adını gir.</p></div>
     ) : mode === 'users' ? (
@@ -191,13 +203,13 @@ export default function SearchScreen({ onProfileClick, onOpenKlasWeb }: Props) {
     ) : mode === 'websites' ? (
       debouncedQuery ? siteCards(results.websites) : <div className="rounded-2xl border border-slate-100 bg-white p-5"><h2 className="mb-3 text-sm font-semibold text-slate-700">Yayınlanmış Klas Web sayfaları</h2>{siteCards(results.websites)}</div>
     ) : mode === 'posts' ? (
-      results.posts.length ? <div className="flex flex-col gap-3">{results.posts.map((post) => <PostCard key={post.id} post={post} onProfileClick={onProfileClick} />)}</div> : <div className="py-14 text-center"><FileText className="mx-auto mb-3 size-10 text-slate-300" /><p className="text-sm text-slate-400">{debouncedQuery ? 'Gönderi bulunamadı.' : 'Gönderi aramak için yazmaya başla.'}</p></div>
+      filteredPosts.length ? <div className="flex flex-col gap-3">{filteredPosts.map((post) => <PostCard key={post.id} post={post} onProfileClick={onProfileClick} />)}</div> : <div className="py-14 text-center"><FileText className="mx-auto mb-3 size-10 text-slate-300" /><p className="text-sm text-slate-400">{debouncedQuery ? 'Gönderi bulunamadı.' : 'Gönderi aramak için yazmaya başla.'}</p></div>
     ) : mode === 'reels' ? (
-      results.reels.length ? <div className="grid grid-cols-2 gap-3">{results.reels.map((post) => <button key={post.id} type="button" onClick={() => onProfileClick(post.user_id)} className="overflow-hidden rounded-xl bg-slate-900 text-left"><video src={post.video_url ?? undefined} muted playsInline className="h-40 w-full object-cover" /><span className="block truncate p-2 text-xs text-white">{post.content || 'Reels'}</span></button>)}</div> : <div className="py-14 text-center"><Video className="mx-auto mb-3 size-10 text-slate-300" /><p className="text-sm text-slate-400">{debouncedQuery ? 'Reels bulunamadı.' : 'Reels aramak için yazmaya başla.'}</p></div>
+      filteredReels.length ? <div className="grid grid-cols-2 gap-3">{filteredReels.map((post) => <button key={post.id} type="button" onClick={() => onProfileClick(post.user_id)} className="overflow-hidden rounded-xl bg-slate-900 text-left"><video src={post.video_url ?? undefined} muted playsInline className="h-40 w-full object-cover" /><span className="block truncate p-2 text-xs text-white">{post.content || 'Reels'}</span></button>)}</div> : <div className="py-14 text-center"><Video className="mx-auto mb-3 size-10 text-slate-300" /><p className="text-sm text-slate-400">{debouncedQuery ? 'Reels bulunamadı.' : 'Reels aramak için yazmaya başla.'}</p></div>
     ) : mode === 'trends' ? (
       trendsLoading ? <p className="py-10 text-center text-sm text-slate-400">Trendler yükleniyor…</p> : <div className="grid gap-2">{trends.filter((trend) => !query.trim() || trend.tag.includes(query.trim().toLowerCase().replace(/^#/, ''))).map((trend, index) => <button type="button" key={trend.tag} onClick={() => { setMode('posts'); setQuery(trend.tag); }} className="flex items-center gap-3 rounded-xl border border-slate-100 bg-white p-3 text-left shadow-sm transition hover:border-sky-200"><span className="flex size-8 items-center justify-center rounded-full bg-sky-50 text-sm font-bold text-sky-600">{index + 1}</span><Hash className="size-4 text-sky-500" /><span className="flex-1 font-semibold text-slate-700">{trend.tag}</span><span className="text-xs text-slate-400">{trend.count} gönderi</span></button>)}{trends.length === 0 && <p className="py-16 text-center text-sm text-slate-400">Henüz trend hashtag yok.</p>}</div>
     ) : (
-      <div className="flex flex-col gap-5"><section><h2 className="mb-2 text-sm font-semibold text-slate-700">Klas Sosyal videoları</h2>{results.posts.length ? <div className="flex flex-col gap-3">{results.posts.map((post) => <PostCard key={post.id} post={post} onProfileClick={onProfileClick} />)}</div> : <p className="text-sm text-slate-400">Yerel video bulunamadı.</p>}</section><section><h2 className="mb-2 text-sm font-semibold text-slate-700">YouTube videoları ve müzikler</h2>{results.media.length ? <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">{results.media.map((item) => <YouTubeVideoCard key={item.id} id={item.id} title={item.title} channelTitle={item.channelTitle} thumbnail={item.thumbnail} />)}</div> : <p className="text-sm text-slate-400">YouTube sonucu bulunamadı.</p>}</section></div>
+      <div className="flex flex-col gap-5"><section><h2 className="mb-2 text-sm font-semibold text-slate-700">Klas Sosyal videoları</h2>{filteredPosts.length ? <div className="flex flex-col gap-3">{filteredPosts.map((post) => <PostCard key={post.id} post={post} onProfileClick={onProfileClick} />)}</div> : <p className="text-sm text-slate-400">Yerel video bulunamadı.</p>}</section><section><h2 className="mb-2 text-sm font-semibold text-slate-700">YouTube videoları ve müzikler</h2>{results.media.length ? <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">{results.media.map((item) => <YouTubeVideoCard key={item.id} id={item.id} title={item.title} channelTitle={item.channelTitle} thumbnail={item.thumbnail} />)}</div> : <p className="text-sm text-slate-400">YouTube sonucu bulunamadı.</p>}</section></div>
     )}
   </div>;
 }

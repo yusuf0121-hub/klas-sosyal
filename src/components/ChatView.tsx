@@ -53,7 +53,11 @@ export default function ChatView({ conversation, onBack }: Props) {
         .select('*, profile:profiles!messages_sender_id_fkey(*)')
         .eq('conversation_id', conversation.id)
         .order('created_at', { ascending: true });
-      setMessages((data ?? []).map((m) => ({ ...m, profile: m.profile as unknown as Profile })));
+      const loadedMessages = (data ?? []).map((message) => ({ ...message, content: message.body, profile: message.profile as unknown as Profile }));
+      setMessages(loadedMessages);
+      if (user?.id) {
+        await supabase.from('messages').update({ read_at: new Date().toISOString() }).eq('conversation_id', conversation.id).neq('sender_id', user.id).is('read_at', null);
+      }
     }
     loadMessages();
 
@@ -65,26 +69,26 @@ export default function ChatView({ conversation, onBack }: Props) {
         { event: 'INSERT', schema: 'public', table: 'messages', filter: `conversation_id=eq.${conversation.id}` },
         (payload) => {
           const incoming = payload.new as Message;
-          // Fetch profile for the incoming message
-          supabase
-            .from('profiles')
-            .select('*')
-            .eq('id', incoming.sender_id)
-            .single()
-            .then(({ data: prof }) => {
-              const msgWithProfile: Message = { ...incoming, profile: prof as unknown as Profile };
-              setMessages((prev) => {
-                if (prev.some((m) => m.id === incoming.id)) return prev;
-                return [...prev, msgWithProfile];
-              });
-            });
+          if (incoming.sender_id !== user?.id) {
+            void supabase.from('messages').update({ read_at: new Date().toISOString() }).eq('id', incoming.id).is('read_at', null);
+          }
+          supabase.from('profiles').select('*').eq('id', incoming.sender_id).single().then(({ data: prof }) => {
+            const msgWithProfile: Message = { ...incoming, content: incoming.body ?? incoming.content, profile: prof as unknown as Profile };
+            setMessages((prev) => prev.some((message) => message.id === incoming.id) ? prev.map((message) => message.id === incoming.id ? msgWithProfile : message) : [...prev, msgWithProfile]);
+          });
         }
       )
-      .subscribe();
+      .on('postgres_changes',
+        { event: 'UPDATE', schema: 'public', table: 'messages', filter: `conversation_id=eq.${conversation.id}` },
+        (payload) => {
+          const updated = payload.new as Message;
+          setMessages((items) => items.map((message) => message.id === updated.id ? { ...message, read_at: updated.read_at } : message));
+        }
+      );
 
     void channel.subscribe((status) => { if (status === 'SUBSCRIBED') void channel.send({ type: 'broadcast', event: 'presence', payload: { online: true } }); });
     return () => { void channel.send({ type: 'broadcast', event: 'presence', payload: { online: false } }); void supabase.removeChannel(channel); };
-  }, [conversation.id]);
+  }, [conversation.id, user?.id]);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -110,7 +114,7 @@ export default function ChatView({ conversation, onBack }: Props) {
     setSendError('');
     const { data, error } = await supabase
       .from('messages')
-      .insert({ conversation_id: conversation.id, sender_id: user.id, content: parsed.content, scheduled_at: parsed.scheduled_at, delivered_at: new Date().toISOString() })
+      .insert({ conversation_id: conversation.id, sender_id: user.id, body: parsed.content, scheduled_at: parsed.scheduled_at, delivered_at: new Date().toISOString() })
       .select('*, profile:profiles!messages_sender_id_fkey(*)')
       .single();
 
@@ -120,7 +124,7 @@ export default function ChatView({ conversation, onBack }: Props) {
       return;
     }
 
-    const newMsg = { ...data, profile: data.profile as unknown as Profile };
+    const newMsg = { ...data, content: data.body, profile: data.profile as unknown as Profile };
     setMessages((prev) => prev.some((m) => m.id === newMsg.id) ? prev : [...prev, newMsg]);
     setText('');
     setSending(false);
@@ -146,7 +150,7 @@ export default function ChatView({ conversation, onBack }: Props) {
     const insertData: Record<string, string | null> = {
       conversation_id: conversation.id,
       sender_id: user.id,
-      content: null,
+      body: '',
       image_url: isVideo ? null : publicUrl,
       video_url: isVideo ? publicUrl : null,
     };
@@ -158,7 +162,7 @@ export default function ChatView({ conversation, onBack }: Props) {
       .single();
 
     if (data) {
-      const newMsg = { ...data, profile: data.profile as unknown as Profile };
+      const newMsg = { ...data, content: data.body, profile: data.profile as unknown as Profile };
       setMessages((prev) => {
         if (prev.some((m) => m.id === newMsg.id)) return prev;
         return [...prev, newMsg];
@@ -252,7 +256,7 @@ export default function ChatView({ conversation, onBack }: Props) {
                     )}
                     {m.content && <p>{m.content}</p>}
                   </div>
-                  <span className="mt-0.5 flex items-center gap-1 px-1 text-[10px] text-slate-400">{timeAgo(m.created_at)} {mine && <span aria-label={m.delivered_at ? 'Teslim edildi' : 'Gönderildi'}>{m.delivered_at ? '✓✓' : '✓'}</span>}</span>
+                  <span className="mt-0.5 flex items-center gap-1 px-1 text-[10px] text-slate-400">{timeAgo(m.created_at)} {mine && <span aria-label={m.read_at ? 'Okundu' : m.delivered_at ? 'Teslim edildi' : 'Gönderildi'}>{m.read_at ? '✓✓' : m.delivered_at ? '✓' : '·'}</span>}</span>
                 </div>
               </div>
             );
