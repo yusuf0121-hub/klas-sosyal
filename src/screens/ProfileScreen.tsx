@@ -194,7 +194,7 @@ export default function ProfileScreen({ userId, onBack, onProfileClick, isAdmin,
   }
 
   if (showBadges) return <BadgesScreen onClose={() => setShowBadges(false)} />;
-  if (followList) return <FollowListModal userId={userId} initialTab={followList} onClose={() => setFollowList(null)} onProfileClick={onProfileClick} />;
+  if (followList) return <FollowListModal userId={userId} initialTab={followList} onClose={() => setFollowList(null)} onProfileClick={(id) => { setFollowList(null); onProfileClick(id); }} />;
 
   if (loading) {
     return (
