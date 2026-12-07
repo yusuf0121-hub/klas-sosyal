@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
-import { BadgeCheck, Play, RefreshCw, Search, Music2, X, Bookmark, Share2, Flag, Bell, Mic } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { BadgeCheck, Play, RefreshCw, Music2, X, Bookmark, Share2, Flag, Mic } from 'lucide-react';
 
 type Video = { id: string; title: string; channelTitle: string; thumbnail: string };
 
@@ -8,7 +8,7 @@ export default function YouTubeReelsFeed({ mode = 'reels', onBack, searchQuery =
   const [active, setActive] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [query, setQuery] = useState('');
-  const [searchMode, setSearchMode] = useState<'video' | 'music'>(mode === 'music' ? 'music' : 'video');
+  const searchMode = mode === 'music' ? 'music' : 'video';
   const [searchResults, setSearchResults] = useState<Video[]>([]);
   const [selectedMusic, setSelectedMusic] = useState<Video | null>(null);
   const [selectedCreator, setSelectedCreator] = useState<string | null>(null);
@@ -38,7 +38,7 @@ export default function YouTubeReelsFeed({ mode = 'reels', onBack, searchQuery =
     return () => observer.disconnect();
   }, [active]);
 
-  async function load(reset = false) {
+  const load = useCallback(async (reset = false) => {
     if (loadingRef.current || (!hasMore && !reset)) return;
     loadingRef.current = true; setLoading(true);
     const page = reset ? 0 : pageRef.current;
@@ -52,7 +52,7 @@ export default function YouTubeReelsFeed({ mode = 'reels', onBack, searchQuery =
       setVideos((current) => reset ? incoming : [...current, ...incoming.filter((item) => !current.some((old) => old.id === item.id))]);
       pageRef.current = page + 1; setHasMore(incoming.length > 0);
     } finally { loadingRef.current = false; setLoading(false); }
-  }
+  }, [categoryFilter, hasMore, mode, searchQuery, watchedTopics]);
 
   async function searchMedia() {
     const value = query.trim(); if (!value) return;
@@ -65,12 +65,12 @@ export default function YouTubeReelsFeed({ mode = 'reels', onBack, searchQuery =
     } finally { setLoading(false); }
   }
 
-  useEffect(() => { void load(true); }, [watchedTopics]);
+  useEffect(() => { void load(true); }, [load]);
   useEffect(() => {
     const sentinel = sentinelRef.current; if (!sentinel) return;
     const observer = new IntersectionObserver(([entry]) => { if (entry.isIntersecting) void load(); }, { rootMargin: '600px' });
     observer.observe(sentinel); return () => observer.disconnect();
-  }, [videos.length, hasMore]);
+  }, [videos.length, hasMore, load]);
 
   async function openCreator(channelTitle: string) {
     setSelectedCreator(channelTitle);

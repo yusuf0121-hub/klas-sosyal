@@ -1,0 +1,544 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4f6fb">
+  <meta name="description" content="Klas Sosyal için ücretsiz, tarayıcıda çalışan sürükle-bırak web sitesi oluşturucu.">
+  <title>Klas Studio — Page Builder</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root{color-scheme:light;--page:#f4f6fb;--surface:#fff;--ink:#172033;--muted:#697386;--line:#e5e9f2;--brand:#3451ff;--brand-soft:rgba(52,81,255,.09);--shadow:0 12px 38px rgba(23,32,51,.08)}
+    *{box-sizing:border-box}html,body{min-height:100%;margin:0;background:var(--page);color:var(--ink);font-family:Geist,Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}button,input,textarea,select{font:inherit}button{cursor:pointer}button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible,[tabindex]:focus-visible{outline:3px solid rgba(52,81,255,.35);outline-offset:2px}
+    .workspace{min-height:100vh;display:flex;flex-direction:column}.topbar{height:66px;flex:none;background:var(--surface);border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 22px;gap:16px;position:relative;z-index:5}.brand{display:flex;align-items:center;gap:11px;min-width:0}.brand-mark{height:34px;width:34px;border-radius:11px;background:var(--brand);color:#fff;display:grid;place-items:center;font-weight:800;font-size:15px;letter-spacing:-.06em;box-shadow:0 5px 13px rgba(52,81,255,.2)}.brand-title{font-size:14px;font-weight:750;line-height:1.1}.brand-sub{font-size:11px;color:var(--muted);margin-top:3px}.site-name{width:174px;border:1px solid transparent;background:transparent;border-radius:8px;padding:7px 9px;font-weight:650;font-size:13px;color:var(--ink)}.site-name:hover,.site-name:focus{border-color:var(--line);background:var(--page)}.top-left,.top-actions{display:flex;align-items:center;gap:9px}.top-actions{justify-content:flex-end}.saved-status{display:flex;align-items:center;gap:7px;font-size:11px;color:var(--muted);white-space:nowrap;padding:0 7px}.saved-dot{height:7px;width:7px;background:#3451ff;border-radius:50%}.action-btn{height:36px;border-radius:9px;border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:0 12px;display:inline-flex;align-items:center;justify-content:center;gap:7px;font-size:12px;font-weight:650;white-space:nowrap;transition:background .16s,border-color .16s,transform .16s}.action-btn:hover{background:var(--page);border-color:#cbd3e2}.action-btn:active{transform:translateY(1px)}.action-btn.primary{color:#fff;background:var(--brand);border-color:var(--brand);box-shadow:0 5px 13px rgba(52,81,255,.16)}.action-btn.primary:hover{background:#2945ed}.action-btn.social{color:#fff;background:#172033;border-color:#172033}.action-btn.social:hover{background:#29354a}.icon{width:15px;height:15px;display:block;flex:none}.top-divider{height:26px;width:1px;background:var(--line);margin:0 3px}.app-body{flex:1;min-height:0;display:grid;grid-template-columns:246px minmax(0,1fr) 286px}.panel{background:var(--surface);min-height:0}.left-panel{border-right:1px solid var(--line);padding:19px 14px;overflow:auto}.right-panel{border-left:1px solid var(--line);padding:19px 16px;overflow:auto}.panel-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:13px}.eyebrow{font-size:10px;text-transform:uppercase;letter-spacing:.12em;color:var(--muted);font-weight:750}.panel-title{font-size:13px;font-weight:750;letter-spacing:-.01em}.tiny-count{font-size:10px;color:var(--muted);background:var(--page);padding:3px 7px;border-radius:999px}.palette-hint{font-size:11px;line-height:1.55;color:var(--muted);margin:0 0 15px}.block-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.block-tile{height:70px;border:1px solid var(--line);border-radius:11px;background:var(--surface);display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:9px;padding:10px 11px;color:var(--ink);transition:border-color .16s,background .16s,transform .16s;user-select:none}.block-tile:hover{border-color:#bac5ff;background:#f8f9ff;transform:translateY(-1px)}.block-tile.dragging{opacity:.45}.tile-icon{height:26px;width:26px;border-radius:8px;display:grid;place-items:center;color:var(--brand);background:var(--brand-soft)}.tile-label{font-size:10.5px;font-weight:650;line-height:1}.palette-section{margin-top:22px}.palette-note{background:#f7f8fc;border:1px solid var(--line);border-radius:10px;padding:11px;margin-top:18px;font-size:10.5px;line-height:1.55;color:var(--muted)}.palette-note strong{color:var(--ink);font-weight:700}.center-panel{min-width:0;display:flex;flex-direction:column;background:#f4f6fb}.canvas-toolbar{height:54px;flex:none;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 17px;background:#fff;gap:12px}.toolbar-left,.toolbar-right{display:flex;align-items:center;gap:7px;min-width:0}.toolbar-label{font-size:11px;color:var(--muted);font-weight:650;white-space:nowrap}.device-switch{display:flex;background:#f1f3f8;padding:3px;border-radius:9px;gap:2px}.device-btn{border:0;background:transparent;height:27px;min-width:31px;border-radius:6px;color:var(--muted);display:grid;place-items:center;padding:0 7px}.device-btn:hover{color:var(--ink)}.device-btn.active{background:#fff;color:var(--brand);box-shadow:0 1px 4px rgba(23,32,51,.12)}.device-btn svg{width:14px;height:14px}.zoom-label{font-size:10px;color:var(--muted)}.stage{flex:1;min-height:0;overflow:auto;padding:28px 24px 40px;display:flex;justify-content:center;align-items:flex-start;background-image:radial-gradient(#d9deea .8px,transparent .8px);background-size:18px 18px}.preview-frame{width:100%;max-width:100%;min-height:550px;background:#fff;border:1px solid #e2e6ef;border-radius:10px;box-shadow:var(--shadow);overflow:hidden;transition:max-width .24s,width .24s,border-radius .24s;position:relative}.preview-frame[data-device="tablet"]{width:768px;max-width:768px}.preview-frame[data-device="mobile"]{width:390px;max-width:390px;border-radius:22px;min-height:680px}.preview-site{min-height:550px;background:#fff;color:#172033;--site-accent:#3451ff;--site-bg:#fff;--site-text:#172033;--site-muted:#697386;--site-surface:#f4f6fb;transition:background .2s,color .2s}.preview-frame[data-theme="dark"] .preview-site{--site-bg:#172033;--site-text:#f4f6fb;--site-muted:#aeb8ca;--site-surface:#222e43;background:var(--site-bg);color:var(--site-text)}.preview-frame[data-theme="dark"] .site-block{background:var(--site-bg)!important;color:var(--site-text)!important}.preview-frame[data-theme="dark"] .hero-title,.preview-frame[data-theme="dark"] .site-copy{color:var(--site-text)!important}.preview-frame[data-theme="corporate"] .preview-site{--site-bg:#fff;--site-text:#172033;--site-muted:#697386;--site-surface:#f4f6fb;background:#fff;color:#172033}.preview-frame[data-theme="colorful"] .preview-site{--site-bg:#f4f6fb;--site-text:#172033;--site-muted:#697386;--site-surface:#fff;background:#f4f6fb;color:#172033}.site-block{position:relative;transition:outline-color .15s,background .15s;outline:2px solid transparent;outline-offset:-2px}.site-block:hover{outline-color:rgba(52,81,255,.2)}.site-block.is-selected{outline-color:var(--brand);z-index:1}.block-controls{position:absolute;right:7px;top:7px;display:flex;gap:4px;opacity:0;transition:opacity .15s;z-index:3}.site-block:hover .block-controls,.site-block.is-selected .block-controls{opacity:1}.block-control{width:25px;height:25px;border:1px solid var(--line);border-radius:7px;background:#fff;color:#172033;display:grid;place-items:center;box-shadow:0 2px 7px rgba(23,32,51,.1)}.block-control svg{width:12px;height:12px}.hero-content{max-width:760px;margin:0 auto;text-align:center;padding:16px 24px}.hero-kicker{font-size:11px;font-weight:700;letter-spacing:.13em;text-transform:uppercase;color:var(--site-accent);margin:0 0 15px}.hero-title{font-size:clamp(34px,5vw,56px);line-height:1.06;letter-spacing:-.055em;font-weight:760;margin:0 auto 18px;max-width:690px;color:var(--site-text)}.hero-paragraph{font-size:15px;line-height:1.7;color:var(--site-muted);max-width:510px;margin:0 auto}.hero-cta{display:inline-flex;margin-top:26px;align-items:center;justify-content:center;padding:12px 18px;border-radius:9px;background:var(--site-accent);color:#fff!important;text-decoration:none;font-size:12px;font-weight:700}.site-copy{max-width:740px;margin:0 auto;padding:38px 26px;font-size:15px;line-height:1.75;color:var(--site-text)}.site-heading{max-width:850px;margin:0 auto;padding:34px 26px 12px;font-weight:750;line-height:1.12;letter-spacing:-.04em}.site-image{max-width:850px;margin:0 auto;padding:18px 26px}.site-image img{width:100%;max-height:400px;object-fit:cover;border-radius:12px;display:block}.empty-image,.empty-embed{min-height:190px;background:var(--site-surface);border:1px dashed #cbd3e2;border-radius:13px;display:flex;align-items:center;justify-content:center;color:var(--site-muted);font-size:12px;text-align:center;padding:20px}.site-button-wrap{text-align:center;padding:20px}.site-button{display:inline-flex;border:0;border-radius:9px;background:var(--site-accent);color:#fff;text-decoration:none;padding:12px 18px;font-size:12px;font-weight:700}.site-embed{max-width:850px;margin:0 auto;padding:20px 26px}.site-embed iframe{width:100%;aspect-ratio:16/9;border:0;border-radius:12px;background:var(--site-surface)}.site-pricing{max-width:850px;margin:0 auto;padding:26px;display:flex;justify-content:center}.price-card{width:min(100%,340px);border:1px solid #e5e9f2;border-radius:16px;background:var(--site-bg);padding:25px;box-shadow:0 10px 25px rgba(23,32,51,.06)}.price-name{font-size:13px;font-weight:750}.price-value{font-size:38px;font-weight:760;letter-spacing:-.06em;margin:17px 0 7px}.price-desc{font-size:12px;line-height:1.6;color:var(--site-muted)}.price-list{list-style:none;padding:0;margin:18px 0;display:grid;gap:9px;font-size:12px;color:var(--site-muted)}.price-list li:before{content:"✓";color:var(--site-accent);font-weight:800;margin-right:8px}.site-contact{max-width:620px;margin:0 auto;padding:28px 26px}.contact-card{border:1px solid #e5e9f2;border-radius:13px;padding:20px;background:var(--site-bg)}.contact-title{font-weight:750;font-size:16px;margin-bottom:14px}.contact-input{width:100%;border:1px solid #e5e9f2;border-radius:8px;background:var(--site-bg);color:var(--site-text);padding:10px 11px;margin-top:8px;font-size:12px}.contact-submit{margin-top:12px;border:0;border-radius:8px;background:var(--site-accent);color:#fff;padding:10px 14px;font-size:12px;font-weight:700}.site-divider{max-width:850px;padding:20px 26px;margin:0 auto}.site-divider hr{border:0;border-top:1px solid #e5e9f2}.empty-state{min-height:330px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:28px;color:var(--site-muted)}.empty-state-mark{width:46px;height:46px;border-radius:14px;background:var(--brand-soft);color:var(--brand);display:grid;place-items:center;margin-bottom:13px}.empty-state h3{font-size:14px;color:var(--ink);margin:0 0 6px}.empty-state p{font-size:11px;max-width:220px;line-height:1.55;margin:0}.theme-row{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px}.theme-option{height:51px;border:1px solid var(--line);background:#fff;border-radius:9px;padding:5px;display:flex;flex-direction:column;justify-content:space-between;text-align:left;transition:border-color .15s}.theme-option:hover,.theme-option.active{border-color:var(--brand)}.theme-swatch{height:21px;border-radius:5px;background:#f4f6fb;position:relative;overflow:hidden}.theme-swatch:before{content:"";position:absolute;left:4px;top:5px;width:11px;height:3px;border-radius:2px;background:#172033}.theme-swatch:after{content:"";position:absolute;left:4px;bottom:4px;width:16px;height:5px;border-radius:2px;background:#3451ff}.theme-option span:last-child{font-size:8px;font-weight:650;color:var(--muted)}.theme-option[data-value="dark"] .theme-swatch{background:#172033}.theme-option[data-value="dark"] .theme-swatch:before{background:#f4f6fb}.theme-option[data-value="corporate"] .theme-swatch{background:#f4f6fb}.theme-option[data-value="colorful"] .theme-swatch{background:#fff}.inspector-section{padding:16px 0;border-bottom:1px solid var(--line)}.inspector-section:first-of-type{padding-top:4px}.section-row{display:flex;align-items:center;justify-content:space-between;gap:8px}.field-label{display:block;font-size:10px;font-weight:700;color:var(--muted);margin-bottom:7px}.field{width:100%;height:34px;border:1px solid var(--line);background:#fff;border-radius:8px;padding:0 9px;color:var(--ink);font-size:11px}.field:focus{border-color:var(--brand)}.field.textarea{height:76px;padding:9px;resize:vertical;line-height:1.5}.field-group{margin-top:13px}.field-group:first-child{margin-top:0}.two-fields{display:grid;grid-template-columns:1fr 1fr;gap:9px}.color-field{height:34px;width:100%;padding:3px 5px;background:#fff;border:1px solid var(--line);border-radius:8px}.range-line{display:flex;align-items:center;gap:8px}.range-line input{width:100%;accent-color:var(--brand)}.range-value{width:30px;text-align:right;font-size:10px;color:var(--muted);font-variant-numeric:tabular-nums}.align-switch{display:flex;gap:4px}.align-btn{width:29px;height:28px;border:1px solid var(--line);background:#fff;border-radius:7px;color:var(--muted);display:grid;place-items:center}.align-btn.active{color:var(--brand);border-color:#b9c3ff;background:#f7f8ff}.align-btn svg{height:13px;width:13px}.inspector-empty{padding:20px 5px;text-align:center;color:var(--muted);font-size:11px;line-height:1.6}.inspector-empty svg{width:25px;height:25px;margin:0 auto 9px;opacity:.55}.selected-name{font-size:12px;font-weight:750}.remove-btn{border:0;background:transparent;color:#697386;border-radius:7px;padding:5px;display:grid;place-items:center}.remove-btn:hover{background:#fcebec;color:#a33}.remove-btn svg{width:14px;height:14px}.inspector-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}.tiny-help{font-size:9px;color:var(--muted);line-height:1.45;margin-top:5px}.canvas-empty-drop{border:1px dashed #b8c2d7;border-radius:13px;padding:17px;text-align:center;color:var(--muted);font-size:11px;margin:0 24px 28px;background:rgba(255,255,255,.65)}.toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,20px);opacity:0;pointer-events:none;z-index:50;background:#172033;color:#fff;border-radius:10px;padding:10px 15px;font-size:12px;box-shadow:0 10px 28px rgba(23,32,51,.2);transition:opacity .2s,transform .2s}.toast.visible{opacity:1;transform:translate(-50%,0)}.modal-backdrop{position:fixed;inset:0;z-index:30;background:rgba(23,32,51,.42);backdrop-filter:blur(4px);display:none;align-items:center;justify-content:center;padding:20px}.modal-backdrop.open{display:flex}.modal{background:#fff;border-radius:18px;width:min(100%,590px);box-shadow:0 25px 80px rgba(23,32,51,.25);overflow:hidden;max-height:90vh;display:flex;flex-direction:column}.modal-head{padding:19px 21px 15px;border-bottom:1px solid var(--line);display:flex;align-items:flex-start;justify-content:space-between}.modal-title{font-size:16px;font-weight:760;letter-spacing:-.03em}.modal-subtitle{font-size:11px;color:var(--muted);margin-top:5px;line-height:1.5}.modal-close{border:0;background:transparent;border-radius:7px;padding:6px;color:var(--muted)}.modal-close:hover{background:var(--page)}.modal-body{padding:17px 21px 21px;overflow:auto}.modal-tabs{display:flex;border-bottom:1px solid var(--line);gap:17px;margin-bottom:16px}.modal-tab{border:0;background:transparent;color:var(--muted);font-size:11px;font-weight:700;padding:0 1px 10px;border-bottom:2px solid transparent}.modal-tab.active{color:var(--brand);border-color:var(--brand)}.modal-panel[hidden]{display:none}.code-output{width:100%;min-height:151px;resize:vertical;border:1px solid var(--line);border-radius:10px;background:#f8f9fc;color:#354052;padding:11px;font-family:ui-monospace,SFMono-Regular,monospace;font-size:10px;line-height:1.55}.share-url{display:flex;gap:8px}.share-url input{height:36px;min-width:0;flex:1;border:1px solid var(--line);border-radius:8px;padding:0 10px;font-size:10px;color:var(--muted)}.share-callout{border:1px solid var(--line);background:#f8f9fc;border-radius:10px;padding:11px 12px;color:var(--muted);font-size:10px;line-height:1.55;margin-top:13px}.share-callout strong{color:var(--ink)}.form-hint{font-size:10px;line-height:1.5;color:var(--muted);margin:7px 0 12px}.modal-actions{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px}.modal-actions .action-btn{height:34px;font-size:10px}.copy-status{min-height:15px;margin-top:7px;color:var(--brand);font-size:10px}.drop-hint{height:0;overflow:hidden;transition:height .14s}.preview-frame.is-drop-target{outline:3px dashed var(--brand);outline-offset:3px}.preview-frame[data-device="mobile"] .hero-content{padding:16px 20px}.preview-frame[data-device="mobile"] .hero-title{font-size:36px}
+    @media(max-width:1120px){.app-body{grid-template-columns:220px minmax(0,1fr) 265px}.topbar{padding:0 15px}.site-name{width:135px}.saved-status{display:none}}
+    @media(max-width:850px){.app-body{grid-template-columns:200px minmax(0,1fr)}.right-panel{grid-column:1/-1;border-left:0;border-top:1px solid var(--line);min-height:270px}.left-panel{grid-row:1 / span 2}.center-panel{min-height:530px}.right-panel .inspector-section{max-width:560px}.right-panel .inspector-content{display:grid;grid-template-columns:1fr 1fr;gap:0 18px}.right-panel .inspector-empty{grid-column:1/-1}}
+    @media(max-width:620px){.topbar{height:auto;min-height:60px;padding:10px 12px;flex-wrap:wrap}.brand-sub,.top-divider,.saved-status{display:none}.brand-mark{width:31px;height:31px}.site-name{width:145px}.top-actions{gap:5px}.action-btn{height:33px;padding:0 8px;font-size:10px}.action-btn .btn-copy{display:none}.app-body{display:flex;flex-direction:column}.left-panel{order:0;border-right:0;border-bottom:1px solid var(--line);padding:12px;overflow:visible}.left-panel .panel-head{margin-bottom:8px}.left-panel .palette-hint,.left-panel .palette-note,.left-panel .palette-section{display:none}.block-grid{grid-template-columns:repeat(4,minmax(72px,1fr));gap:6px;overflow-x:auto;padding-bottom:3px}.block-tile{height:55px;align-items:center;gap:4px;padding:5px}.tile-icon{height:23px;width:23px}.tile-label{font-size:9px}.center-panel{min-height:500px;order:1}.canvas-toolbar{height:48px;padding:0 10px}.toolbar-label{display:none}.zoom-label{display:none}.stage{padding:18px 11px 26px}.preview-frame{min-height:480px}.preview-site{min-height:480px}.preview-frame[data-device="tablet"],.preview-frame[data-device="mobile"]{max-width:100%;width:100%;border-radius:12px}.right-panel{order:2;border-left:0;border-top:1px solid var(--line);padding:14px}.right-panel .inspector-content{display:block}.preview-frame[data-device="mobile"] .hero-title{font-size:34px}.modal{max-height:92vh}.modal-head,.modal-body{padding-left:15px;padding-right:15px}}
+    @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+  </style>
+</head>
+<body>
+  <div class="workspace">
+    <header class="topbar" aria-label="Page Builder araç çubuğu">
+      <div class="top-left">
+        <div class="brand-mark" aria-hidden="true">K</div>
+        <div><div class="brand-title">Klas Studio</div><div class="brand-sub">Web site oluşturucu</div></div>
+        <span class="top-divider" aria-hidden="true"></span>
+        <label class="sr-only" for="site-name">Site adı</label>
+        <input id="site-name" class="site-name" value="Yeni web sitesi" maxlength="48" aria-label="Site adını düzenle">
+      </div>
+      <div class="top-actions">
+        <div class="saved-status" role="status" aria-live="polite"><span class="saved-dot"></span><span id="save-status">Klas Web’e bağlanıyor…</span></div>
+        <button class="action-btn" id="share-open" type="button" title="Klas Sosyal paylaşım seçenekleri"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 16V4m0 0L7 9m5-5 5 5"/><path d="M5 13v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></svg><span class="btn-copy">Klas Sosyal’e Ekle</span><span class="sm:hidden">Paylaş</span></button>
+        <button class="action-btn primary" id="export-btn" type="button" title="Tek HTML dosyası olarak indir"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3v12m0 0 5-5m-5 5-5-5"/><path d="M5 17v3h14v-3"/></svg><span>Dışa aktar</span></button>
+      </div>
+    </header>
+    <main class="app-body">
+      <aside class="panel left-panel" aria-label="Bileşenler">
+        <div class="panel-head"><div><div class="eyebrow">Kitaplık</div><div class="panel-title" style="margin-top:4px">Bileşenler</div></div><span class="tiny-count">8 blok</span></div>
+        <p class="palette-hint">Bir bileşene tıkla ya da sürükleyip sayfana bırak.</p>
+        <div id="block-palette" class="block-grid">
+          <button class="block-tile" type="button" draggable="true" data-type="heading"><span class="tile-icon"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 6V4h16v2M9 20h6M12 4v16"/></svg></span><span class="tile-label">Başlık</span></button>
+          <button class="block-tile" type="button" draggable="true" data-type="text"><span class="tile-icon"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 6h16M4 11h16M4 16h11M4 21h8"/></svg></span><span class="tile-label">Metin</span></button>
+          <button class="block-tile" type="button" draggable="true" data-type="image"><span class="tile-icon"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9" r="1.5"/><path d="m21 15-5-5L5 20"/></svg></span><span class="tile-label">Görsel</span></button>
+          <button class="block-tile" type="button" draggable="true" data-type="button"><span class="tile-icon"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="6" width="18" height="12" rx="3"/><path d="M8 12h8"/></svg></span><span class="tile-label">Buton</span></button>
+          <button class="block-tile" type="button" draggable="true" data-type="embed"><span class="tile-icon"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m10 9 5 3-5 3z"/></svg></span><span class="tile-label">Video / Harita</span></button>
+          <button class="block-tile" type="button" draggable="true" data-type="pricing"><span class="tile-icon"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h16M6 4h12a2 2 0 0 1 2 2v12H4V6a2 2 0 0 1 2-2Z"/><path d="M8 12h8M8 16h4"/></svg></span><span class="tile-label">Fiyat kartı</span></button>
+          <button class="block-tile" type="button" draggable="true" data-type="contact"><span class="tile-icon"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/></svg></span><span class="tile-label">İletişim</span></button>
+          <button class="block-tile" type="button" draggable="true" data-type="divider"><span class="tile-icon"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 12h16"/></svg></span><span class="tile-label">Ayırıcı</span></button>
+        </div>
+        <div class="palette-section">
+          <div class="eyebrow">Sayfa teması</div>
+          <div class="theme-row" role="group" aria-label="Tema seçimi">
+            <button class="theme-option" type="button" data-value="minimal" aria-pressed="true"><span class="theme-swatch"></span><span>Minimal</span></button>
+            <button class="theme-option" type="button" data-value="dark" aria-pressed="false"><span class="theme-swatch"></span><span>Karanlık</span></button>
+            <button class="theme-option" type="button" data-value="corporate" aria-pressed="false"><span class="theme-swatch"></span><span>Kurumsal</span></button>
+            <button class="theme-option" type="button" data-value="colorful" aria-pressed="false"><span class="theme-swatch"></span><span>Renkli</span></button>
+          </div>
+        </div>
+        <div class="palette-note"><strong>İpucu</strong><br>Bir bloğu seçerek sağ panelden içeriğini ve görünümünü düzenle. Bileşenleri sürükleyerek sıralayabilirsin.</div>
+      </aside>
+      <section class="center-panel" aria-label="Canlı sayfa düzenleyici">
+        <div class="canvas-toolbar">
+          <div class="toolbar-left"><span class="toolbar-label">Önizleme</span><span class="tiny-count" id="page-width">Masaüstü · 100%</span></div>
+          <div class="toolbar-right">
+            <div class="device-switch" role="group" aria-label="Önizleme cihazı">
+              <button class="device-btn active" type="button" data-device="desktop" aria-label="Masaüstü görünümü" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8m-4-4v4"/></svg></button>
+              <button class="device-btn" type="button" data-device="tablet" aria-label="Tablet görünümü" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="5" y="2.5" width="14" height="19" rx="2"/><path d="M11 18.5h2"/></svg></button>
+              <button class="device-btn" type="button" data-device="mobile" aria-label="Mobil görünümü" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18.5h2"/></svg></button>
+            </div>
+          </div>
+        </div>
+        <div class="stage" id="stage">
+          <div class="preview-frame" id="preview-frame" data-device="desktop" data-theme="minimal">
+            <div class="preview-site" id="site-canvas" aria-label="Web sayfası içeriği"></div>
+          </div>
+        </div>
+      </section>
+      <aside class="panel right-panel" aria-label="Bileşen ayarları">
+        <div class="panel-head"><div><div class="eyebrow">Özelleştir</div><div class="panel-title" style="margin-top:4px">Stil ve içerik</div></div></div>
+        <div id="inspector" class="inspector-content"><div class="inspector-empty"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 3v18M3 12h18"/></svg>Canvas üzerinde bir bileşen seç.<br>İçerik ve stil ayarları burada görünür.</div></div>
+      </aside>
+    </main>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <div class="modal-backdrop" id="share-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal">
+      <div class="modal-head"><div><div class="modal-title" id="modal-title">Klas Sosyal’e Ekle</div><div class="modal-subtitle">Sayfanı göm, paylaş ya da Klas Sosyal’e aktarım için hazırla.</div></div><button class="modal-close" id="modal-close" type="button" aria-label="Pencereyi kapat"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
+      <div class="modal-body">
+        <div class="modal-tabs" role="tablist" aria-label="Paylaşım seçenekleri">
+          <button class="modal-tab active" type="button" role="tab" aria-selected="true" data-tab="embed">Gömme kodu</button>
+          <button class="modal-tab" type="button" role="tab" aria-selected="false" data-tab="share">Paylaşım bağlantısı</button>
+        </div>
+        <section class="modal-panel" id="panel-embed" role="tabpanel">
+          <label class="field-label" for="embed-code">Kopyalanabilir iframe kodu</label>
+          <textarea class="code-output" id="embed-code" readonly spellcheck="false"></textarea>
+          <div class="modal-actions"><span class="form-hint" style="margin:0">Profil açıklamasına veya gönderine eklemek için.</span><button class="action-btn primary" type="button" id="copy-embed">Kodu kopyala</button></div>
+          <div class="copy-status" id="embed-status" aria-live="polite"></div>
+        </section>
+        <section class="modal-panel" id="panel-share" role="tabpanel" hidden>
+          <label class="field-label" for="share-link">Sayfanın paylaşım bağlantısı</label>
+          <div class="share-url"><input id="share-link" readonly aria-label="Paylaşım bağlantısı"><button class="action-btn" type="button" id="copy-link">Bağlantıyı kopyala</button></div>
+          <div class="field-group"><label class="field-label" for="social-url">Klas Sosyal adresi <span style="font-weight:500">(isteğe bağlı)</span></label><input id="social-url" class="field" placeholder="https://senin-klas-sosyal-adresin" type="url" inputmode="url"></div>
+          <div class="share-callout"><strong>Nasıl çalışır?</strong> Sayfa verisi bağlantıya eklenir. Klas Sosyal’de otomatik içe aktarma, alıcı uygulamanın bu paylaşım parametresini desteklemesini gerektirir. Bu tek dosyalı araç sunucuya veri göndermez.</div>
+          <div class="modal-actions"><span class="form-hint" style="margin:0">Veri URL parçasında taşınır.</span><button class="action-btn primary" type="button" id="open-social">Klas Sosyal’de aç</button></div>
+          <div class="copy-status" id="share-status" aria-live="polite"></div>
+        </section>
+      </div>
+    </div>
+  </div>
+<script>
+(() => {
+  'use strict';
+  const typeNames = { heading: 'Başlık', text: 'Metin', image: 'Görsel', button: 'Buton', embed: 'Video / Harita', pricing: 'Fiyat kartı', contact: 'İletişim formu', divider: 'Ayırıcı' };
+  const defaultBlocks = [
+    { id: 'hero-1', type: 'heading', content: 'Fikrini güzel bir web sitesine dönüştür.', style: { textColor: '#172033', background: '#ffffff', fontSize: 45, padding: 62, align: 'center', fontFamily: 'Geist' }, kicker: 'Klas Studio ile tanış' },
+    { id: 'text-1', type: 'text', content: 'Kod yazmadan, sürükle bırak kolaylığıyla kendi sayfanı oluştur. Tasarımını istediğin zaman dışa aktar ve özgürce paylaş.', style: { textColor: '#697386', background: '#ffffff', fontSize: 15, padding: 23, align: 'center', fontFamily: 'Geist' } },
+    { id: 'button-1', type: 'button', content: 'Hemen keşfet', href: 'https://example.com', style: { textColor: '#ffffff', background: '#3451ff', fontSize: 13, padding: 15, align: 'center', fontFamily: 'Geist' } }
+  ];
+  const $ = (selector, root = document) => root.querySelector(selector);
+  const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
+  const canvas = $('#site-canvas');
+  const frame = $('#preview-frame');
+  const inspector = $('#inspector');
+  const toast = $('#toast');
+  const siteName = $('#site-name');
+  let toastTimer;
+  let saveTimer;
+  let applyingDocument = false;
+  let selectedId = null;
+  let draggingId = null;
+  let data = { title: 'Yeni web sitesi', theme: 'minimal', blocks: defaultBlocks };
+
+  function safeColor(value, fallback = '#ffffff') { return /^#[0-9a-f]{6}$/i.test(String(value || '')) ? value : fallback; }
+  function safeSize(value, min = 10, max = 90) { return Math.min(max, Math.max(min, Number(value) || min)); }
+  function safePadding(value) { return Math.min(120, Math.max(0, Number(value) || 0)); }
+  function escapeHtml(value) { return String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]); }
+  function safeHttpUrl(value) {
+    try { const url = new URL(String(value || ''), window.location.href); return ['http:', 'https:'].includes(url.protocol) ? url.href : ''; }
+    catch { return ''; }
+  }
+  function safeFont(value) { return ['Geist', 'Arial', 'Georgia', 'ui-monospace'].includes(value) ? value : 'Geist'; }
+  function getBlock(id) { return data.blocks.find(block => block.id === id); }
+  function makeBlock(type) {
+    const id = `block-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+    const base = { id, type, style: { textColor: '#172033', background: '#ffffff', fontSize: 18, padding: 24, align: 'left', fontFamily: 'Geist' } };
+    const examples = {
+      heading: { content: 'Yeni bir başlık ekle', style: { ...base.style, fontSize: 34, padding: 24 } },
+      text: { content: 'Buraya metnini yaz. Sağ panelden yazı boyutunu, rengini ve hizalamasını değiştirebilirsin.', style: { ...base.style, fontSize: 16, padding: 24 } },
+      image: { content: 'Görsel açıklaması', url: '', style: { ...base.style, fontSize: 13, padding: 20 } },
+      button: { content: 'Daha fazla bilgi', href: 'https://example.com', style: { ...base.style, textColor: '#ffffff', background: '#3451ff', fontSize: 13, padding: 15, align: 'center' } },
+      embed: { content: '', embedKind: 'video', url: '', style: { ...base.style, fontSize: 14, padding: 20 } },
+      pricing: { content: 'Başlangıç', price: '₺299', description: 'İlk adımını atmak için ihtiyacın olan her şey.', style: { ...base.style, fontSize: 14, padding: 24 } },
+      contact: { content: 'Bize ulaş', style: { ...base.style, fontSize: 14, padding: 22 } },
+      divider: { content: '', style: { ...base.style, fontSize: 14, padding: 15 } }
+    };
+    return { ...base, ...(examples[type] || examples.text) };
+  }
+  function getSafeEmbed(block) {
+    const raw = String(block.url || '').trim();
+    if (block.embedKind === 'map') {
+      if (!raw) return '';
+      return `https://www.google.com/maps?q=${encodeURIComponent(raw)}&output=embed`;
+    }
+    try {
+      const parsed = new URL(raw);
+      let videoId = '';
+      if (parsed.hostname === 'youtu.be') videoId = parsed.pathname.slice(1).split('/')[0];
+      if (['youtube.com', 'www.youtube.com', 'm.youtube.com'].includes(parsed.hostname)) {
+        videoId = parsed.searchParams.get('v') || parsed.pathname.match(/\/embed\/([a-zA-Z0-9_-]+)/)?.[1] || '';
+      }
+      if (!/^[a-zA-Z0-9_-]{6,20}$/.test(videoId)) return '';
+      return `https://www.youtube-nocookie.com/embed/${videoId}`;
+    } catch { return ''; }
+  }
+  function blockContent(block) {
+    const style = block.style || {};
+    const css = `color:${safeColor(style.textColor, '#172033')};background:${safeColor(style.background, '#ffffff')};font-size:${safeSize(style.fontSize, 10, 90)}px;padding:${safePadding(style.padding)}px;text-align:${['left', 'center', 'right'].includes(style.align) ? style.align : 'left'};font-family:${safeFont(style.fontFamily)},Arial,sans-serif`;
+    const content = escapeHtml(block.content);
+    switch (block.type) {
+      case 'heading': return `<section class="site-block" draggable="true" data-block-id="${escapeHtml(block.id)}" style="${css}"><div class="hero-content"><p class="hero-kicker">${escapeHtml(block.kicker || 'Bölüm başlığı')}</p><h1 class="hero-title" style="font-size:${safeSize(style.fontSize, 18, 76)}px;color:${safeColor(style.textColor, '#172033')};text-align:${style.align || 'center'}">${content}</h1></div>${controlButtons(block.id)}</section>`;
+      case 'text': return `<section class="site-block" draggable="true" data-block-id="${escapeHtml(block.id)}" style="${css}"><p class="site-copy" style="color:${safeColor(style.textColor, '#697386')};font-size:${safeSize(style.fontSize, 10, 42)}px;text-align:${style.align || 'left'}">${content}</p>${controlButtons(block.id)}</section>`;
+      case 'image': {
+        const url = safeHttpUrl(block.url);
+        const media = url ? `<img src="${escapeHtml(url)}" alt="${escapeHtml(block.content || 'Sayfa görseli')}" loading="lazy">` : `<div class="empty-image" role="img" aria-label="Görsel adresi bekleniyor">Görsel adresini sağ panelden ekle</div>`;
+        return `<section class="site-block" draggable="true" data-block-id="${escapeHtml(block.id)}" style="${css}"><div class="site-image">${media}</div>${controlButtons(block.id)}</section>`;
+      }
+      case 'button': {
+        const href = safeHttpUrl(block.href) || '#';
+        return `<section class="site-block" draggable="true" data-block-id="${escapeHtml(block.id)}" style="${css}"><div class="site-button-wrap" style="text-align:${style.align || 'center'}"><a class="site-button" href="${escapeHtml(href)}" style="background:${safeColor(style.background, '#3451ff')};color:${safeColor(style.textColor, '#ffffff')};font-size:${safeSize(style.fontSize, 10, 26)}px">${content || 'Buton metni'}</a></div>${controlButtons(block.id)}</section>`;
+      }
+      case 'embed': {
+        const src = getSafeEmbed(block);
+        const media = src ? `<iframe title="${block.embedKind === 'map' ? 'Harita' : 'Video'}" src="${escapeHtml(src)}" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen></iframe>` : `<div class="empty-embed">${block.embedKind === 'map' ? 'Harita konumunu sağ panelden gir' : 'YouTube bağlantısını sağ panelden ekle'}</div>`;
+        return `<section class="site-block" draggable="true" data-block-id="${escapeHtml(block.id)}" style="${css}"><div class="site-embed">${media}</div>${controlButtons(block.id)}</section>`;
+      }
+      case 'pricing': return `<section class="site-block" draggable="true" data-block-id="${escapeHtml(block.id)}" style="${css}"><div class="site-pricing"><article class="price-card"><div class="price-name">${content || 'Plan adı'}</div><div class="price-value">${escapeHtml(block.price || '₺0')}<small style="font-size:12px;font-weight:500;color:#697386"> / ay</small></div><p class="price-desc">${escapeHtml(block.description || 'Paket açıklamanı buraya ekle.')}</p><ul class="price-list"><li>Temel özellikler</li><li>Kolay başlangıç</li><li>İstediğin zaman iptal</li></ul><a class="site-button" href="#" style="background:${safeColor(style.background, '#3451ff')};color:${safeColor(style.textColor, '#ffffff')}">Planı seç</a></article></div>${controlButtons(block.id)}</section>`;
+      case 'contact': return `<section class="site-block" draggable="true" data-block-id="${escapeHtml(block.id)}" style="${css}"><div class="site-contact"><div class="contact-card"><div class="contact-title">${content || 'Bize ulaş'}</div><label class="sr-only" for="contact-name-${escapeHtml(block.id)}">Adın</label><input class="contact-input" id="contact-name-${escapeHtml(block.id)}" placeholder="Adın" disabled><label class="sr-only" for="contact-email-${escapeHtml(block.id)}">E-posta adresin</label><input class="contact-input" id="contact-email-${escapeHtml(block.id)}" type="email" placeholder="E-posta adresin" disabled><label class="sr-only" for="contact-message-${escapeHtml(block.id)}">Mesajın</label><textarea class="contact-input" id="contact-message-${escapeHtml(block.id)}" placeholder="Mesajın" rows="3" disabled></textarea><button class="contact-submit" type="button" disabled>Mesaj gönder</button><p class="tiny-help">Form görünümü: dışa aktarılan dosyada mailto bağlantısı kullanılır.</p></div></div>${controlButtons(block.id)}</section>`;
+      case 'divider': return `<section class="site-block" draggable="true" data-block-id="${escapeHtml(block.id)}" style="${css}"><div class="site-divider"><hr style="border-color:${safeColor(style.textColor, '#e5e9f2')}"></div>${controlButtons(block.id)}</section>`;
+      default: return `<section class="site-block" draggable="true" data-block-id="${escapeHtml(block.id)}" style="${css}"><p class="site-copy">${content}</p>${controlButtons(block.id)}</section>`;
+    }
+  }
+  function controlButtons(id) {
+    return `<span class="block-controls" aria-hidden="true"><button class="block-control" type="button" data-remove="${escapeHtml(id)}" tabindex="-1" title="Bileşeni sil"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h16M10 11v6m4-6v6M5 7l1 14h12l1-14M9 7V4h6v3"/></svg></button></span>`;
+  }
+  function renderCanvas() {
+    if (!data.blocks.length) {
+      canvas.innerHTML = `<div class="empty-state"><span class="empty-state-mark"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 5v14M5 12h14"/></svg></span><h3>Sayfan boş</h3><p>Sol panelden bir bileşen ekle veya buraya sürükle.</p></div>`;
+      return;
+    }
+    canvas.innerHTML = data.blocks.map(block => blockContent(block)).join('');
+    if (selectedId) $(`[data-block-id="${CSS.escape(selectedId)}"]`, canvas)?.classList.add('is-selected');
+  }
+  function scheduleSave() {
+    if (applyingDocument) return;
+    $('#save-status').textContent = 'Klas Web’e kaydediliyor…';
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(() => {
+      try {
+        const document = JSON.parse(JSON.stringify(data));
+        window.parent.postMessage({ type: 'KLAS_BUILDER_CHANGE', document }, '*');
+        $('#save-status').textContent = 'Klas Web’e gönderildi';
+      } catch { $('#save-status').textContent = 'Kaydetme kullanılamıyor'; }
+    }, 220);
+  }
+  function syncTitle() {
+    data.title = siteName.value.trim() || 'Yeni web sitesi';
+    document.title = `${data.title} — Klas Studio`;
+    scheduleSave();
+  }
+  function showToast(message) {
+    toast.textContent = message;
+    toast.classList.add('visible');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toast.classList.remove('visible'), 2300);
+  }
+  function selectBlock(id) {
+    selectedId = id;
+    renderCanvas();
+    renderInspector();
+  }
+  function addBlock(type, index = data.blocks.length) {
+    const block = makeBlock(type);
+    data.blocks.splice(index, 0, block);
+    selectedId = block.id;
+    renderCanvas();
+    renderInspector();
+    scheduleSave();
+    showToast(`${typeNames[type] || 'Bileşen'} eklendi`);
+  }
+  function removeBlock(id) {
+    data.blocks = data.blocks.filter(block => block.id !== id);
+    if (selectedId === id) selectedId = data.blocks[Math.min(data.blocks.length - 1, 0)]?.id || null;
+    renderCanvas();
+    renderInspector();
+    scheduleSave();
+    showToast('Bileşen kaldırıldı');
+  }
+  function fieldMarkup(label, key, value, kind = 'text', attrs = '') {
+    const id = `field-${key}`;
+    if (kind === 'textarea') return `<div class="field-group"><label class="field-label" for="${id}">${label}</label><textarea class="field textarea" id="${id}" data-field="${key}" ${attrs}>${escapeHtml(value)}</textarea></div>`;
+    if (kind === 'color') return `<div class="field-group"><label class="field-label" for="${id}">${label}</label><input class="color-field" id="${id}" type="color" data-field="${key}" value="${safeColor(value, '#ffffff')}" aria-label="${label}"></div>`;
+    return `<div class="field-group"><label class="field-label" for="${id}">${label}</label><input class="field" id="${id}" type="${kind}" data-field="${key}" value="${escapeHtml(value)}" ${attrs}></div>`;
+  }
+  function renderInspector() {
+    const block = getBlock(selectedId);
+    if (!block) {
+      inspector.innerHTML = `<div class="inspector-empty"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 3v18M3 12h18"/></svg>Canvas üzerinde bir bileşen seç.<br>İçerik ve stil ayarları burada görünür.</div>`;
+      return;
+    }
+    const style = block.style || (block.style = {});
+    let contentFields = '';
+    if (block.type === 'heading' || block.type === 'text' || block.type === 'button' || block.type === 'pricing' || block.type === 'contact') {
+      contentFields += fieldMarkup(block.type === 'heading' ? 'Başlık metni' : block.type === 'button' ? 'Buton etiketi' : block.type === 'pricing' ? 'Plan adı' : block.type === 'contact' ? 'Form başlığı' : 'Metin', 'content', block.content || '', 'textarea', 'maxlength="700"');
+    }
+    if (block.type === 'heading') contentFields += fieldMarkup('Üst etiket', 'kicker', block.kicker || '', 'text', 'maxlength="80"');
+    if (block.type === 'image') {
+      contentFields += fieldMarkup('Görsel açıklaması', 'content', block.content || '', 'text', 'maxlength="120"');
+      contentFields += fieldMarkup('Görsel URL', 'url', block.url || '', 'url', 'placeholder="https://…"');
+    }
+    if (block.type === 'button') contentFields += fieldMarkup('Bağlantı URL', 'href', block.href || '', 'url', 'placeholder="https://…"');
+    if (block.type === 'embed') {
+      contentFields += `<div class="field-group"><label class="field-label" for="field-embedKind">Yerleştirme türü</label><select id="field-embedKind" class="field" data-field="embedKind"><option value="video" ${block.embedKind !== 'map' ? 'selected' : ''}>YouTube videosu</option><option value="map" ${block.embedKind === 'map' ? 'selected' : ''}>Harita konumu</option></select></div>`;
+      contentFields += fieldMarkup(block.embedKind === 'map' ? 'Adres veya konum' : 'YouTube URL', 'url', block.url || '', 'url', 'placeholder="https://…"');
+    }
+    if (block.type === 'pricing') {
+      contentFields += fieldMarkup('Fiyat', 'price', block.price || '₺299', 'text', 'maxlength="24"');
+      contentFields += fieldMarkup('Kısa açıklama', 'description', block.description || '', 'textarea', 'maxlength="180"');
+    }
+    const contentSection = contentFields ? `<div class="inspector-section"><div class="eyebrow">İçerik</div>${contentFields}</div>` : '';
+    const styleSection = block.type === 'divider' ? '' : `<div class="inspector-section"><div class="eyebrow">Tipografi</div>
+      <div class="field-group"><label class="field-label" for="field-fontSize">Yazı boyutu</label><div class="range-line"><input id="field-fontSize" type="range" min="10" max="76" value="${safeSize(style.fontSize, 10, 76)}" data-field="fontSize"><span class="range-value" id="font-size-value">${safeSize(style.fontSize, 10, 76)}px</span></div></div>
+      <div class="field-group"><label class="field-label" for="field-fontFamily">Yazı tipi</label><select class="field" id="field-fontFamily" data-field="fontFamily"><option value="Geist" ${style.fontFamily === 'Geist' ? 'selected' : ''}>Geist</option><option value="Arial" ${style.fontFamily === 'Arial' ? 'selected' : ''}>Arial</option><option value="Georgia" ${style.fontFamily === 'Georgia' ? 'selected' : ''}>Georgia</option><option value="ui-monospace" ${style.fontFamily === 'ui-monospace' ? 'selected' : ''}>Monospace</option></select></div>
+      <div class="field-group"><span class="field-label">Hizalama</span><div class="align-switch" role="group" aria-label="Metin hizalama"><button class="align-btn ${style.align === 'left' ? 'active' : ''}" type="button" data-align="left" aria-label="Sola hizala"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 5h16M4 9h10M4 13h16M4 17h10"/></svg></button><button class="align-btn ${style.align === 'center' ? 'active' : ''}" type="button" data-align="center" aria-label="Ortala"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 5h16M7 9h10M4 13h16M7 17h10"/></svg></button><button class="align-btn ${style.align === 'right' ? 'active' : ''}" type="button" data-align="right" aria-label="Sağa hizala"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 5h16M10 9h10M4 13h16M10 17h10"/></svg></button></div></div>
+      </div><div class="inspector-section"><div class="eyebrow">Renk ve boşluk</div><div class="two-fields">${fieldMarkup('Yazı rengi', 'textColor', style.textColor || '#172033', 'color')}${fieldMarkup('Arka plan', 'background', style.background || '#ffffff', 'color')}</div><div class="field-group"><label class="field-label" for="field-padding">İç boşluk</label><div class="range-line"><input id="field-padding" type="range" min="0" max="90" value="${safePadding(style.padding)}" data-field="padding"><span class="range-value" id="padding-value">${safePadding(style.padding)}px</span></div></div></div>`;
+    inspector.innerHTML = `<div class="inspector-top"><div><div class="eyebrow">Seçili bileşen</div><div class="selected-name" style="margin-top:4px">${typeNames[block.type] || 'Bileşen'}</div></div><button class="remove-btn" type="button" id="remove-selected" aria-label="${typeNames[block.type] || 'Bileşen'} bileşenini sil" title="Bileşeni sil"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h16M10 11v6m4-6v6M5 7l1 14h12l1-14M9 7V4h6v3"/></svg></button></div>${contentSection}${styleSection}`;
+  }
+  function updateField(key, value) {
+    const block = getBlock(selectedId);
+    if (!block) return;
+    const styleKeys = ['fontSize', 'padding', 'textColor', 'background', 'align', 'fontFamily'];
+    if (styleKeys.includes(key)) {
+      if (!block.style) block.style = {};
+      if (key === 'fontSize') block.style[key] = safeSize(value, 10, 76);
+      else if (key === 'padding') block.style[key] = safePadding(value);
+      else if (key === 'textColor') block.style[key] = safeColor(value, '#172033');
+      else if (key === 'background') block.style[key] = safeColor(value, '#ffffff');
+      else if (key === 'fontFamily') block.style[key] = safeFont(value);
+      else block.style[key] = ['left', 'center', 'right'].includes(value) ? value : 'left';
+    } else if (key === 'url' || key === 'href') {
+      block[key] = value;
+    } else if (key === 'embedKind') {
+      block.embedKind = value === 'map' ? 'map' : 'video';
+      renderInspector();
+    } else {
+      block[key] = value;
+    }
+    if (key === 'fontSize') $('#font-size-value').textContent = `${safeSize(value, 10, 76)}px`;
+    if (key === 'padding') $('#padding-value').textContent = `${safePadding(value)}px`;
+    renderCanvas();
+    scheduleSave();
+  }
+  function setTheme(theme) {
+    data.theme = ['minimal', 'dark', 'corporate', 'colorful'].includes(theme) ? theme : 'minimal';
+    frame.dataset.theme = data.theme;
+    $$('.theme-option').forEach(button => {
+      const active = button.dataset.value === data.theme;
+      button.classList.toggle('active', active);
+      button.setAttribute('aria-pressed', String(active));
+    });
+    scheduleSave();
+  }
+  function setDevice(device) {
+    frame.dataset.device = device;
+    const labels = { desktop: 'Masaüstü · 100%', tablet: 'Tablet · 768px', mobile: 'Mobil · 390px' };
+    $('#page-width').textContent = labels[device] || labels.desktop;
+    $$('.device-btn').forEach(button => {
+      const active = button.dataset.device === device;
+      button.classList.toggle('active', active);
+      button.setAttribute('aria-pressed', String(active));
+    });
+  }
+  function applyDocument(loaded) {
+    if (!loaded || typeof loaded !== 'object' || !Array.isArray(loaded.blocks)) return;
+    const allowedThemes = ['minimal', 'dark', 'corporate', 'colorful'];
+    const blocks = loaded.blocks.slice(0, 80).flatMap((block, index) => {
+      if (!block || typeof block !== 'object' || !Object.prototype.hasOwnProperty.call(typeNames, block.type)) return [];
+      return [{
+        ...block,
+        id: String(block.id || `block-${index + 1}`).slice(0, 96),
+        content: String(block.content || '').slice(0, 700),
+        style: block.style && typeof block.style === 'object' ? block.style : {}
+      }];
+    });
+    data = {
+      title: String(loaded.title || 'Yeni web sitesi').slice(0, 48),
+      theme: allowedThemes.includes(loaded.theme) ? loaded.theme : 'minimal',
+      blocks
+    };
+    applyingDocument = true;
+    selectedId = null;
+    siteName.value = data.title;
+    setTheme(data.theme);
+    renderCanvas();
+    renderInspector();
+    applyingDocument = false;
+    $('#save-status').textContent = 'Klas Web ile bağlı';
+  }
+  function loadData() {
+    const hash = new URLSearchParams(location.hash.slice(1));
+    const query = new URLSearchParams(location.search);
+    const shared = query.get('builderImport') || hash.get('share') || hash.get('builder-import');
+    if (!shared) return;
+    try {
+      const loaded = JSON.parse(decodeURIComponent(escape(atob(shared.replace(/-/g, '+').replace(/_/g, '/')))));
+      applyDocument(loaded);
+    } catch { $('#save-status').textContent = 'Paylaşım verisi okunamadı'; }
+  }
+  window.addEventListener('message', event => {
+    if (event.source !== window.parent) return;
+    const message = event.data;
+    if (message?.type === 'KLAS_BUILDER_LOAD') applyDocument(message.document);
+    if (message?.type === 'KLAS_BUILDER_SAVE_STATUS') $('#save-status').textContent = String(message.status || '');
+  });
+  function encodeShareData() {
+    const json = JSON.stringify(data);
+    return btoa(unescape(encodeURIComponent(json))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
+  }
+  function makeExportHTML() {
+    const exportBlocks = data.blocks.map(block => {
+      const clone = { ...block, id: `export-${block.id}` };
+      let html = blockContent(clone).replace(/<span class="block-controls"[\s\S]*?<\/span>/, '');
+      if (clone.type === 'contact') {
+        html = html.replace(/<input class="contact-input" id="contact-name-[^"]+" placeholder="Adın" disabled>/, '<input class="contact-input" name="name" placeholder="Adın" required>')
+          .replace(/<input class="contact-input" id="contact-email-[^"]+" type="email" placeholder="E-posta adresin" disabled>/, '<input class="contact-input" name="email" type="email" placeholder="E-posta adresin" required>')
+          .replace(/<textarea class="contact-input" id="contact-message-[^"]+" placeholder="Mesajın" rows="3" disabled><\/textarea>/, '<textarea class="contact-input" name="message" placeholder="Mesajın" rows="3" required></textarea>')
+          .replace(/<button class="contact-submit" type="button" disabled>Mesaj gönder<\/button>/, '<button class="contact-submit" type="submit">Mesaj gönder</button>')
+          .replace(/<p class="tiny-help">[\s\S]*?<\/p>/, '')
+          .replace('<form', '<form')
+          .replace('<div class="contact-card">', `<form class="contact-card" action="mailto:" method="get" enctype="text/plain">`)
+          .replace('</div></div>', '</form></div>');
+      }
+      return html;
+    }).join('\n');
+    const themeAttrs = `data-theme="${escapeHtml(data.theme)}"`;
+    return `<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="${escapeHtml(data.title)}"><title>${escapeHtml(data.title)}</title><style>
+      *{box-sizing:border-box}html,body{margin:0;min-height:100%;font-family:Geist,Inter,Arial,sans-serif}body{--site-accent:#3451ff;--site-bg:#fff;--site-text:#172033;--site-muted:#697386;--site-surface:#f4f6fb;background:var(--site-bg);color:var(--site-text)}body[data-theme="dark"]{--site-bg:#172033;--site-text:#f4f6fb;--site-muted:#aeb8ca;--site-surface:#222e43;background:var(--site-bg);color:var(--site-text)}body[data-theme="dark"] .site-block{background:var(--site-bg)!important;color:var(--site-text)!important}body[data-theme="dark"] .hero-title,body[data-theme="dark"] .site-copy{color:var(--site-text)!important}.hero-content{max-width:760px;margin:0 auto;text-align:center;padding:16px 24px}.hero-kicker{font-size:11px;font-weight:700;letter-spacing:.13em;text-transform:uppercase;color:var(--site-accent);margin:0 0 15px}.hero-title{font-size:clamp(34px,5vw,56px);line-height:1.06;letter-spacing:-.055em;font-weight:760;margin:0 auto;color:var(--site-text)}.site-copy{max-width:740px;margin:0 auto;padding:24px;font-size:15px;line-height:1.75}.site-image{max-width:850px;margin:0 auto;padding:20px 24px}.site-image img{width:100%;max-height:440px;object-fit:cover;border-radius:12px}.site-button-wrap{text-align:center;padding:20px}.site-button,.contact-submit{display:inline-flex;border:0;border-radius:9px;background:var(--site-accent);color:#fff;text-decoration:none;padding:12px 18px;font-size:12px;font-weight:700}.site-embed{max-width:850px;margin:0 auto;padding:20px 24px}.site-embed iframe{width:100%;aspect-ratio:16/9;border:0;border-radius:12px}.site-pricing{max-width:850px;margin:0 auto;padding:26px;display:flex;justify-content:center}.price-card,.contact-card{width:min(100%,360px);border:1px solid #e5e9f2;border-radius:16px;padding:24px;background:var(--site-bg)}.price-name{font-size:13px;font-weight:750}.price-value{font-size:38px;font-weight:760;margin:17px 0 7px}.price-desc{font-size:12px;line-height:1.6;color:var(--site-muted)}.price-list{list-style:none;padding:0;margin:18px 0;display:grid;gap:9px;font-size:12px;color:var(--site-muted)}.price-list li:before{content:"✓";color:var(--site-accent);margin-right:8px}.site-contact{max-width:620px;margin:0 auto;padding:28px 24px}.contact-card{width:auto}.contact-title{font-weight:750;font-size:16px;margin-bottom:14px}.contact-input{display:block;width:100%;border:1px solid #e5e9f2;border-radius:8px;background:var(--site-bg);color:var(--site-text);padding:10px 11px;margin:8px 0;font-size:12px}.site-divider{max-width:850px;padding:20px 24px;margin:0 auto}.site-divider hr{border:0;border-top:1px solid #e5e9f2}@media(max-width:600px){.hero-content{padding:54px 20px}.hero-title{font-size:36px}.site-copy{padding:20px;font-size:14px}}
+      </style></head><body ${themeAttrs}>${exportBlocks}</body></html>`;
+  }
+  function escapeAttribute(value) { return String(value).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+  function refreshShareModal() {
+    const exported = makeExportHTML();
+    $('#embed-code').value = `<iframe title="${escapeAttribute(data.title)}" loading="lazy" sandbox="allow-scripts allow-forms allow-presentation" style="display:block;width:100%;min-height:560px;border:0;border-radius:12px" srcdoc="${escapeAttribute(exported)}"></iframe>`;
+    const share = encodeShareData();
+    const builderLink = new URL(location.href);
+    builderLink.hash = `share=${share}`;
+    $('#share-link').value = builderLink.href;
+  }
+  async function copyText(text, statusElement) {
+    try { await navigator.clipboard.writeText(text); statusElement.textContent = 'Kopyalandı.'; }
+    catch {
+      const fallback = document.createElement('textarea');
+      fallback.value = text; fallback.style.position = 'fixed'; fallback.style.opacity = '0'; document.body.append(fallback); fallback.select();
+      const copied = document.execCommand('copy'); fallback.remove();
+      statusElement.textContent = copied ? 'Kopyalandı.' : 'Kopyalanamadı; metni seçip kopyalayabilirsin.';
+    }
+  }
+  function closeModal() {
+    $('#share-modal').classList.remove('open');
+    $('#share-open').focus();
+  }
+
+  $('#block-palette').addEventListener('click', event => {
+    const tile = event.target.closest('[data-type]');
+    if (tile) addBlock(tile.dataset.type);
+  });
+  $('#block-palette').addEventListener('dragstart', event => {
+    const tile = event.target.closest('[data-type]');
+    if (!tile) return;
+    draggingId = null;
+    event.dataTransfer.setData('text/plain', tile.dataset.type);
+    event.dataTransfer.effectAllowed = 'copy';
+    tile.classList.add('dragging');
+  });
+  $('#block-palette').addEventListener('dragend', event => event.target.closest('[data-type]')?.classList.remove('dragging'));
+  canvas.addEventListener('click', event => {
+    const remove = event.target.closest('[data-remove]');
+    if (remove) { event.preventDefault(); event.stopPropagation(); removeBlock(remove.dataset.remove); return; }
+    const block = event.target.closest('[data-block-id]');
+    if (block) { event.preventDefault(); selectBlock(block.dataset.blockId); }
+  });
+  canvas.addEventListener('dragstart', event => {
+    const block = event.target.closest('[data-block-id]');
+    if (!block) return;
+    draggingId = block.dataset.blockId;
+    event.dataTransfer.setData('text/plain', draggingId);
+    event.dataTransfer.effectAllowed = 'move';
+  });
+  frame.addEventListener('dragover', event => { event.preventDefault(); frame.classList.add('is-drop-target'); event.dataTransfer.dropEffect = draggingId ? 'move' : 'copy'; });
+  frame.addEventListener('dragleave', event => { if (!frame.contains(event.relatedTarget)) frame.classList.remove('is-drop-target'); });
+  frame.addEventListener('drop', event => {
+    event.preventDefault(); frame.classList.remove('is-drop-target');
+    const target = event.target.closest('[data-block-id]');
+    if (draggingId) {
+      const from = data.blocks.findIndex(block => block.id === draggingId);
+      const to = target ? data.blocks.findIndex(block => block.id === target.dataset.blockId) : data.blocks.length - 1;
+      if (from >= 0 && to >= 0 && from !== to) {
+        const [block] = data.blocks.splice(from, 1); data.blocks.splice(Math.max(0, to), 0, block); renderCanvas(); scheduleSave();
+      }
+      draggingId = null;
+    } else {
+      const type = event.dataTransfer.getData('text/plain');
+      if (typeNames[type]) {
+        const index = target ? data.blocks.findIndex(block => block.id === target.dataset.blockId) : data.blocks.length;
+        addBlock(type, index < 0 ? data.blocks.length : index);
+      }
+    }
+  });
+  inspector.addEventListener('input', event => {
+    const field = event.target.closest('[data-field]');
+    if (field && field.tagName !== 'SELECT') updateField(field.dataset.field, field.value);
+  });
+  inspector.addEventListener('change', event => {
+    const field = event.target.closest('[data-field]');
+    if (field) updateField(field.dataset.field, field.value);
+  });
+  inspector.addEventListener('click', event => {
+    const align = event.target.closest('[data-align]');
+    if (align) { updateField('align', align.dataset.align); renderInspector(); }
+    if (event.target.closest('#remove-selected')) removeBlock(selectedId);
+  });
+  $$('.theme-option').forEach(button => button.addEventListener('click', () => setTheme(button.dataset.value)));
+  $$('.device-btn').forEach(button => button.addEventListener('click', () => setDevice(button.dataset.device)));
+  siteName.addEventListener('input', syncTitle);
+  $('#share-open').addEventListener('click', () => {
+    refreshShareModal(); $('#share-modal').classList.add('open');
+    $('.modal-tab[data-tab="embed"]').focus();
+  });
+  $('#modal-close').addEventListener('click', closeModal);
+  $('#share-modal').addEventListener('click', event => { if (event.target.id === 'share-modal') closeModal(); });
+  document.addEventListener('keydown', event => { if (event.key === 'Escape' && $('#share-modal').classList.contains('open')) closeModal(); });
+  $$('.modal-tab').forEach(tab => tab.addEventListener('click', () => {
+    $$('.modal-tab').forEach(item => { const active = item === tab; item.classList.toggle('active', active); item.setAttribute('aria-selected', String(active)); });
+    $('#panel-embed').hidden = tab.dataset.tab !== 'embed';
+    $('#panel-share').hidden = tab.dataset.tab !== 'share';
+    refreshShareModal();
+  }));
+  $('#copy-embed').addEventListener('click', () => copyText($('#embed-code').value, $('#embed-status')));
+  $('#copy-link').addEventListener('click', () => copyText($('#share-link').value, $('#share-status')));
+  $('#open-social').addEventListener('click', () => {
+    const encoded = encodeShareData();
+    const input = $('#social-url').value.trim();
+    let target;
+    try { target = new URL(input || location.origin); }
+    catch { $('#share-status').textContent = 'Geçerli bir Klas Sosyal adresi gir.'; return; }
+    if (!['http:', 'https:'].includes(target.protocol)) { $('#share-status').textContent = 'Yalnızca http veya https adresi kullanılabilir.'; return; }
+    target.searchParams.set('builderImport', encoded);
+    window.open(target.href, '_blank', 'noopener,noreferrer');
+    $('#share-status').textContent = 'Aktarım bağlantısı yeni sekmede açıldı.';
+  });
+  $('#export-btn').addEventListener('click', () => {
+    const blob = new Blob([makeExportHTML()], { type: 'text/html;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement('a');
+    anchor.href = url; anchor.download = `${(data.title || 'klas-studio').toLowerCase().replace(/[^a-z0-9\u00c0-\u024f]+/gi, '-').replace(/^-|-$/g, '') || 'klas-studio'}.html`;
+    document.body.append(anchor); anchor.click(); anchor.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+    showToast('Tek dosyalı HTML dışa aktarıldı');
+  });
+  document.addEventListener('click', event => {
+    const link = event.target.closest('#site-canvas a');
+    if (link) event.preventDefault();
+  });
+
+  loadData();
+  applyingDocument = true;
+  siteName.value = data.title;
+  setTheme(data.theme);
+  renderCanvas();
+  renderInspector();
+  applyingDocument = false;
+  window.parent.postMessage({ type: 'KLAS_BUILDER_READY' }, '*');
+})();
+</script>
+</body>
+</html>

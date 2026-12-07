@@ -1,7 +1,7 @@
 import { useState, useRef } from 'react';
 import {
   Heart, MessageCircle, Trash2, Send, Bookmark, Share2, BadgeCheck,
-  ThumbsUp, Laugh, Smile, Frown, Flag, Reply, CornerDownRight, X,
+  ThumbsUp, Laugh, Smile, Frown, Flag, Reply, CornerDownRight, X, EyeOff,
 } from 'lucide-react';
 import { supabase, type Post, type Comment } from '@/lib/supabase';
 import { useAuth } from '@/lib/auth';
@@ -10,6 +10,19 @@ import { timeAgo } from '@/lib/utils';
 import Avatar from './Avatar';
 
 type ReactionType = 'like' | 'love' | 'wow' | 'funny' | 'sad';
+
+function renderLinkedContent(content: string) {
+  return content.split(/(https?:\/\/[^\s<]+)/gi).map((part, index) => {
+    if (!/^https?:\/\//i.test(part)) return part;
+    try {
+      const url = new URL(part);
+      if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password) return part;
+      return <a key={`${index}-${url.href}`} href={url.href} target="_blank" rel="noopener noreferrer" className="text-sky-500 underline underline-offset-2 break-all">{part}</a>;
+    } catch {
+      return part;
+    }
+  });
+}
 
 const REACTIONS: { type: ReactionType; label: string; icon: typeof ThumbsUp; color: string; emoji: string }[] = [
   { type: 'like', label: 'Sevdim', icon: ThumbsUp, color: '#3b82f6', emoji: '👍' },
@@ -23,9 +36,11 @@ type Props = {
   post: Post;
   onProfileClick?: (userId: string) => void;
   onPostDeleted?: () => void;
+  onPostHidden?: () => void;
+  onSaveChange?: (saved: boolean) => void;
 };
 
-export default function PostCard({ post, onProfileClick, onPostDeleted }: Props) {
+export default function PostCard({ post, onProfileClick, onPostDeleted, onPostHidden, onSaveChange }: Props) {
   const { user } = useAuth();
   const { isDark, textColor, subtextColor, cardBg, cardBorder } = useTheme();
   const [liked, setLiked] = useState(post.liked_by_me ?? false);
@@ -44,7 +59,10 @@ export default function PostCard({ post, onProfileClick, onPostDeleted }: Props)
   const [replyTo, setReplyTo] = useState<Comment | null>(null);
   const [showReportModal, setShowReportModal] = useState(false);
   const [reportReason, setReportReason] = useState('');
+  const [reportFeedback, setReportFeedback] = useState('');
+  const [reporting, setReporting] = useState(false);
   const [editing, setEditing] = useState(false);
+  const [dismissed, setDismissed] = useState(false);
   const [editedContent, setEditedContent] = useState(post.content);
   const reactionTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -91,7 +109,7 @@ export default function PostCard({ post, onProfileClick, onPostDeleted }: Props)
         .upsert({ post_id: post.id, user_id: user.id, type }, { onConflict: 'post_id,user_id' });
       // Also sync likes table for backward compatibility
       if (type === 'like') {
-        await supabase.from('likes').upsert({ post_id: post.id, user_id: user.id }, { onConflict: 'post_id,user_id' });
+        await supabase.from('likes').upsert({ post_id: post.id, user_id: user.id }, { onConflict: 'post_id,user_id', ignoreDuplicates: true });
       } else {
         await supabase.from('likes').delete().eq('post_id', post.id).eq('user_id', user.id);
       }
@@ -110,12 +128,21 @@ export default function PostCard({ post, onProfileClick, onPostDeleted }: Props)
 
   async function toggleSave() {
     if (!user) return;
-    if (saved) {
-      setSaved(false);
-      await supabase.from('saved_posts').delete().eq('post_id', post.id).eq('user_id', user.id);
-    } else {
-      setSaved(true);
-      await supabase.from('saved_posts').insert({ post_id: post.id, user_id: user.id });
+    const nextSaved = !saved;
+    setSaved(nextSaved);
+    const { error } = nextSaved
+      ? await supabase.from('saved_posts').upsert({ post_id: post.id, user_id: user.id }, { onConflict: 'post_id,user_id', ignoreDuplicates: true })
+      : await supabase.from('saved_posts').delete().eq('post_id', post.id).eq('user_id', user.id);
+    if (error) setSaved(!nextSaved);
+    else onSaveChange?.(nextSaved);
+  }
+
+  async function hidePost() {
+    if (!user) return;
+    const { error } = await supabase.from('hidden_posts').insert({ user_id: user.id, post_id: post.id });
+    if (!error || error.code === '23505') {
+      setDismissed(true);
+      onPostHidden?.();
     }
   }
 
@@ -199,20 +226,29 @@ export default function PostCard({ post, onProfileClick, onPostDeleted }: Props)
 
   async function submitReport(e: React.FormEvent) {
     e.preventDefault();
-    if (!user || !reportReason.trim()) return;
-    await supabase.from('reports').insert({
+    if (!user || !reportReason.trim() || reporting) return;
+    setReporting(true);
+    const { error } = await supabase.from('reports').insert({
       reporter_id: user.id,
       post_id: post.id,
       reported_user_id: post.user_id,
-      reason: reportReason.trim(),
+      reason: reportReason.trim().slice(0, 2000),
     });
-    setShowReportModal(false);
+    setReporting(false);
+    if (error) {
+      setReportFeedback('Şikayet gönderilemedi. Lütfen tekrar dene.');
+      return;
+    }
+    setReportFeedback('Şikayet kaydedildi.');
     setReportReason('');
+    window.setTimeout(() => setShowReportModal(false), 900);
   }
 
   const hasMedia = post.image_url || post.video_url;
   const activeReaction = REACTIONS.find((r) => r.type === currentReaction);
   const neonClass = hasMedia && isDark ? 'neon-pulse-glow' : '';
+
+  if (dismissed) return null;
 
   return (
     <article
@@ -223,7 +259,7 @@ export default function PostCard({ post, onProfileClick, onPostDeleted }: Props)
       <div className="flex items-center gap-3 p-4">
         <button onClick={() => onProfileClick?.(post.user_id)} className="shrink-0">
           <div className={isDark ? 'neon-profile-ring rounded-full' : ''}>
-            <Avatar name={post.profile?.display_name ?? '?'} id={post.user_id} url={post.profile?.avatar_url} size="md" />
+            <Avatar name={post.profile?.display_name ?? '?'} id={post.user_id} url={post.profile?.avatar_url} profile={post.profile} size="md" />
           </div>
         </button>
         <div className="flex-1 min-w-0">
@@ -248,18 +284,25 @@ export default function PostCard({ post, onProfileClick, onPostDeleted }: Props)
             <Trash2 className="w-4 h-4" />
           </button></div>
         ) : (
-          <button
-            onClick={() => setShowReportModal(true)}
-            className="p-2 rounded-lg transition-colors hover:bg-amber-500/10"
-            style={{ color: subtextColor }}
-          >
-            <Flag className="w-4 h-4" />
-          </button>
+          <div className="flex items-center gap-1">
+            <button type="button" onClick={() => void hidePost()} aria-label="Bu gönderiyi akışımda gizle" title="Daha az göster" className="rounded-lg p-2 transition-colors hover:bg-slate-500/10" style={{ color: subtextColor }}>
+              <EyeOff className="h-4 w-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => { setReportFeedback(''); setShowReportModal(true); }}
+              aria-label="Gönderiyi şikayet et"
+              className="p-2 rounded-lg transition-colors hover:bg-amber-500/10"
+              style={{ color: subtextColor }}
+            >
+              <Flag className="w-4 h-4" />
+            </button>
+          </div>
         )}
       </div>
 
       {/* Content */}
-      <div className="px-4 pb-3">{editing ? <div className="space-y-2"><textarea value={editedContent} onChange={(e) => setEditedContent(e.target.value)} rows={4} className="w-full rounded-xl border p-3 text-sm" style={{ background: cardBg, color: textColor, borderColor: cardBorder }} /><div className="flex justify-end gap-2"><button type="button" onClick={() => { setEditedContent(post.content); setEditing(false); }} className="rounded-lg px-3 py-1.5 text-sm" style={{ color: subtextColor }}>Vazgeç</button><button type="button" onClick={() => void saveEdit()} className="rounded-lg bg-sky-500 px-3 py-1.5 text-sm font-semibold text-white">Kaydet</button></div></div> : <p className="text-sm leading-relaxed whitespace-pre-wrap break-words" style={{ color: textColor }}>{post.content}</p>}</div>
+      <div className="px-4 pb-3">{editing ? <div className="space-y-2"><textarea value={editedContent} onChange={(e) => setEditedContent(e.target.value)} rows={4} className="w-full rounded-xl border p-3 text-sm" style={{ background: cardBg, color: textColor, borderColor: cardBorder }} /><div className="flex justify-end gap-2"><button type="button" onClick={() => { setEditedContent(post.content); setEditing(false); }} className="rounded-lg px-3 py-1.5 text-sm" style={{ color: subtextColor }}>Vazgeç</button><button type="button" onClick={() => void saveEdit()} className="rounded-lg bg-sky-500 px-3 py-1.5 text-sm font-semibold text-white">Kaydet</button></div></div> : <p className="text-sm leading-relaxed whitespace-pre-wrap break-words" style={{ color: textColor }}>{renderLinkedContent(post.content)}</p>}</div>
 
       {/* Media with neon effects */}
       {post.image_url && (
@@ -444,18 +487,21 @@ export default function PostCard({ post, onProfileClick, onPostDeleted }: Props)
             <form onSubmit={submitReport} className="space-y-3">
               <textarea
                 value={reportReason}
-                onChange={(e) => setReportReason(e.target.value)}
+                onChange={(e) => { setReportReason(e.target.value); setReportFeedback(''); }}
                 placeholder="Şikayet nedeninizi yazın..."
                 rows={3}
+                maxLength={2000}
                 required
                 className="w-full px-3 py-2 rounded-xl text-sm focus:outline-none focus:ring-1 focus:ring-rose-400 resize-none"
                 style={{ background: isDark ? 'rgba(0,0,0,0.3)' : '#fff', border: `1px solid ${cardBorder}`, color: textColor }}
               />
+              {reportFeedback && <p role="status" className="text-sm" style={{ color: reportFeedback.startsWith('Şikayet gönderilemedi') ? '#e11d48' : '#15803d' }}>{reportFeedback}</p>}
               <button
                 type="submit"
-                className="w-full py-3 bg-rose-500 text-white font-medium rounded-xl hover:bg-rose-600 transition-colors"
+                disabled={!reportReason.trim() || reporting}
+                className="w-full py-3 bg-rose-500 text-white font-medium rounded-xl hover:bg-rose-600 transition-colors disabled:opacity-50"
               >
-                Şikayet Et
+                {reporting ? 'Gönderiliyor…' : 'Şikayet Et'}
               </button>
             </form>
           </div>
@@ -473,7 +519,6 @@ function CommentItem({
   isDark,
   textColor,
   subtextColor,
-  cardBg,
   cardBorder,
 }: {
   comment: Comment;
@@ -488,7 +533,7 @@ function CommentItem({
 }) {
   return (
     <div className={`flex gap-2.5 ${isReply ? '' : ''}`}>
-      <Avatar name={comment.profile?.display_name ?? '?'} id={comment.user_id} url={comment.profile?.avatar_url} size="sm" />
+      <Avatar name={comment.profile?.display_name ?? '?'} id={comment.user_id} url={comment.profile?.avatar_url} profile={comment.profile} size="sm" />
       <div className="flex-1 rounded-xl px-3 py-2" style={{ background: isDark ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.02)', border: `1px solid ${cardBorder}` }}>
         <div className="flex items-center gap-2">
           <button

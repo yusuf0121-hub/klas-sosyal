@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, Send, Phone, Video, Users, Image as ImageIcon, Film } from 'lucide-react';
+import { ArrowLeft, Send, Phone, Video, Users, Image as ImageIcon, Film, Loader2 } from 'lucide-react';
 import { supabase, type Conversation, type Message, type Profile } from '@/lib/supabase';
 import { useAuth } from '@/lib/auth';
 import { timeAgo } from '@/lib/utils';
@@ -17,11 +17,11 @@ export default function ChatView({ conversation, onBack }: Props) {
   const [messages, setMessages] = useState<Message[]>([]);
   const [text, setText] = useState('');
   const [sending, setSending] = useState(false);
+  const [sendError, setSendError] = useState('');
   const [callActive, setCallActive] = useState(false);
   const [otherMembers, setOtherMembers] = useState<Profile[]>([]);
   const [pendingFile, setPendingFile] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
-  const [scheduledFor, setScheduledFor] = useState('');
   const [otherOnline, setOtherOnline] = useState(false);
   const [otherTyping, setOtherTyping] = useState(false);
   const typingTimer = useRef<number | null>(null);
@@ -53,7 +53,11 @@ export default function ChatView({ conversation, onBack }: Props) {
         .select('*, profile:profiles!messages_sender_id_fkey(*)')
         .eq('conversation_id', conversation.id)
         .order('created_at', { ascending: true });
-      setMessages((data ?? []).map((m) => ({ ...m, profile: m.profile as unknown as Profile })));
+      const loadedMessages = (data ?? []).map((message) => ({ ...message, content: message.body, profile: message.profile as unknown as Profile }));
+      setMessages(loadedMessages);
+      if (user?.id) {
+        await supabase.from('messages').update({ read_at: new Date().toISOString() }).eq('conversation_id', conversation.id).neq('sender_id', user.id).is('read_at', null);
+      }
     }
     loadMessages();
 
@@ -65,26 +69,26 @@ export default function ChatView({ conversation, onBack }: Props) {
         { event: 'INSERT', schema: 'public', table: 'messages', filter: `conversation_id=eq.${conversation.id}` },
         (payload) => {
           const incoming = payload.new as Message;
-          // Fetch profile for the incoming message
-          supabase
-            .from('profiles')
-            .select('*')
-            .eq('id', incoming.sender_id)
-            .single()
-            .then(({ data: prof }) => {
-              const msgWithProfile: Message = { ...incoming, profile: prof as unknown as Profile };
-              setMessages((prev) => {
-                if (prev.some((m) => m.id === incoming.id)) return prev;
-                return [...prev, msgWithProfile];
-              });
-            });
+          if (incoming.sender_id !== user?.id) {
+            void supabase.from('messages').update({ read_at: new Date().toISOString() }).eq('id', incoming.id).is('read_at', null);
+          }
+          supabase.from('profiles').select('*').eq('id', incoming.sender_id).single().then(({ data: prof }) => {
+            const msgWithProfile: Message = { ...incoming, content: incoming.body ?? incoming.content, profile: prof as unknown as Profile };
+            setMessages((prev) => prev.some((message) => message.id === incoming.id) ? prev.map((message) => message.id === incoming.id ? msgWithProfile : message) : [...prev, msgWithProfile]);
+          });
         }
       )
-      .subscribe();
+      .on('postgres_changes',
+        { event: 'UPDATE', schema: 'public', table: 'messages', filter: `conversation_id=eq.${conversation.id}` },
+        (payload) => {
+          const updated = payload.new as Message;
+          setMessages((items) => items.map((message) => message.id === updated.id ? { ...message, read_at: updated.read_at } : message));
+        }
+      );
 
     void channel.subscribe((status) => { if (status === 'SUBSCRIBED') void channel.send({ type: 'broadcast', event: 'presence', payload: { online: true } }); });
     return () => { void channel.send({ type: 'broadcast', event: 'presence', payload: { online: false } }); void supabase.removeChannel(channel); };
-  }, [conversation.id]);
+  }, [conversation.id, user?.id]);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -102,23 +106,27 @@ export default function ChatView({ conversation, onBack }: Props) {
 
   async function send(e: React.FormEvent) {
     e.preventDefault();
-    if (!text.trim() || !user) return;
-    setSending(true);
+    if (!text.trim() || !user || sending) return;
     const parsed = parseSchedule(text);
-    const content = parsed.content;
-    setText('');
-    const { data } = await supabase
+    if (!parsed.content) return;
+
+    setSending(true);
+    setSendError('');
+    const { data, error } = await supabase
       .from('messages')
-      .insert({ conversation_id: conversation.id, sender_id: user.id, content, scheduled_at: parsed.scheduled_at, delivered_at: new Date().toISOString() })
+      .insert({ conversation_id: conversation.id, sender_id: user.id, body: parsed.content, scheduled_at: parsed.scheduled_at, delivered_at: new Date().toISOString() })
       .select('*, profile:profiles!messages_sender_id_fkey(*)')
       .single();
-    if (data) {
-      const newMsg = { ...data, profile: data.profile as unknown as Profile };
-      setMessages((prev) => {
-        if (prev.some((m) => m.id === newMsg.id)) return prev;
-        return [...prev, newMsg];
-      });
+
+    if (error || !data) {
+      setSendError('Mesaj gönderilemedi. Lütfen tekrar deneyin.');
+      setSending(false);
+      return;
     }
+
+    const newMsg = { ...data, content: data.body, profile: data.profile as unknown as Profile };
+    setMessages((prev) => prev.some((m) => m.id === newMsg.id) ? prev : [...prev, newMsg]);
+    setText('');
     setSending(false);
   }
 
@@ -142,7 +150,7 @@ export default function ChatView({ conversation, onBack }: Props) {
     const insertData: Record<string, string | null> = {
       conversation_id: conversation.id,
       sender_id: user.id,
-      content: null,
+      body: '',
       image_url: isVideo ? null : publicUrl,
       video_url: isVideo ? publicUrl : null,
     };
@@ -154,7 +162,7 @@ export default function ChatView({ conversation, onBack }: Props) {
       .single();
 
     if (data) {
-      const newMsg = { ...data, profile: data.profile as unknown as Profile };
+      const newMsg = { ...data, content: data.body, profile: data.profile as unknown as Profile };
       setMessages((prev) => {
         if (prev.some((m) => m.id === newMsg.id)) return prev;
         return [...prev, newMsg];
@@ -197,7 +205,7 @@ export default function ChatView({ conversation, onBack }: Props) {
             <Users className="w-5 h-5 text-white" />
           </div>
         ) : (
-          <Avatar name={displayName} id={otherMembers[0]?.id ?? ''} url={otherMembers[0]?.avatar_url} size="md" />
+          <Avatar name={displayName} id={otherMembers[0]?.id ?? ''} url={otherMembers[0]?.avatar_url} profile={otherMembers[0]} size="md" />
         )}
         <div className="flex-1 min-w-0">
           <h2 className="font-semibold text-slate-900 text-sm truncate">{displayName}</h2>
@@ -228,7 +236,7 @@ export default function ChatView({ conversation, onBack }: Props) {
             const mine = m.sender_id === user?.id;
             return (
               <div key={m.id} className={`flex gap-2 ${mine ? 'flex-row-reverse' : ''}`}>
-                {!mine && <Avatar name={m.profile?.display_name ?? '?'} id={m.sender_id} url={m.profile?.avatar_url} size="sm" />}
+                {!mine && <Avatar name={m.profile?.display_name ?? '?'} id={m.sender_id} url={m.profile?.avatar_url} profile={m.profile} size="sm" />}
                 <div className={`max-w-[70%] ${mine ? 'items-end' : 'items-start'} flex flex-col`}>
                   {!mine && isGroup && (
                     <span className="text-xs text-slate-500 mb-0.5 px-1">{m.profile?.display_name}</span>
@@ -248,7 +256,7 @@ export default function ChatView({ conversation, onBack }: Props) {
                     )}
                     {m.content && <p>{m.content}</p>}
                   </div>
-                  <span className="mt-0.5 flex items-center gap-1 px-1 text-[10px] text-slate-400">{timeAgo(m.created_at)} {mine && <span aria-label={m.delivered_at ? 'Teslim edildi' : 'Gönderildi'}>{m.delivered_at ? '✓✓' : '✓'}</span>}</span>
+                  <span className="mt-0.5 flex items-center gap-1 px-1 text-[10px] text-slate-400">{timeAgo(m.created_at)} {mine && <span aria-label={m.read_at ? 'Okundu' : m.delivered_at ? 'Teslim edildi' : 'Gönderildi'}>{m.read_at ? '✓✓' : m.delivered_at ? '✓' : '·'}</span>}</span>
                 </div>
               </div>
             );
@@ -271,8 +279,9 @@ export default function ChatView({ conversation, onBack }: Props) {
           <input
             type="text"
             value={text}
+            aria-label="Mesajınız"
             onKeyDown={(event) => {
-              if (event.key === 'Enter' && (event.nativeEvent.isComposing || event.keyCode === 229)) return;
+              if (event.key === 'Enter' && (event.nativeEvent.isComposing || event.keyCode === 229)) event.preventDefault();
             }}
             onChange={(e) => { setText(e.target.value); if (typingTimer.current) window.clearTimeout(typingTimer.current); const channel = supabase.channel(`messages:${conversation.id}`); void channel.send({ type: 'broadcast', event: 'typing', payload: { typing: true } }); typingTimer.current = window.setTimeout(() => { void channel.send({ type: 'broadcast', event: 'typing', payload: { typing: false } }); }, 1200); }}
             placeholder="Mesaj yaz... (ör. Merhaba =12:00=)"
@@ -281,11 +290,15 @@ export default function ChatView({ conversation, onBack }: Props) {
           <button
             type="submit"
             disabled={!text.trim() || sending}
-            className="p-3 bg-gradient-to-br from-sky-500 to-emerald-500 text-white rounded-full hover:shadow-lg disabled:opacity-40 transition-all shrink-0"
+            aria-label={sending ? 'Gönderiliyor' : 'Mesajı gönder'}
+            title={sending ? 'Gönderiliyor' : 'Mesajı gönder'}
+            className="group inline-flex h-11 min-w-11 items-center justify-center gap-2 rounded-full bg-gradient-to-r from-sky-500 to-emerald-500 px-3.5 text-white shadow-md shadow-sky-500/20 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-sky-500/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 focus-visible:ring-offset-2 disabled:translate-y-0 disabled:cursor-not-allowed disabled:opacity-45 disabled:shadow-none shrink-0"
           >
-            <Send className="w-5 h-5" />
+            {sending ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" /> : <Send className="h-5 w-5 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />}
+            <span className="hidden text-sm font-semibold sm:inline">{sending ? 'Gönderiliyor' : 'Gönder'}</span>
           </button>
         </form>
+        {sendError && <p role="alert" className="absolute bottom-16 left-1/2 -translate-x-1/2 rounded-full bg-rose-50 px-3 py-1.5 text-xs font-medium text-rose-700 shadow-sm">{sendError}</p>}
       </div>
 
       {uploading && (

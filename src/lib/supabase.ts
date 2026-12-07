@@ -6,6 +6,20 @@ const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY || import.meta.en
 export const supabase = createClient(supabaseUrl, supabaseAnonKey);
 export const supabaseProjectUrl = supabaseUrl;
 
+export async function getFreshAccessToken(): Promise<string | null> {
+  const { data, error } = await supabase.auth.getSession();
+  if (error || !data.session) return null;
+
+  const expiresAt = data.session.expires_at;
+  if (expiresAt && expiresAt <= Math.floor(Date.now() / 1000) + 45) {
+    const { data: refreshed, error: refreshError } = await supabase.auth.refreshSession();
+    if (refreshError) return null;
+    return refreshed.session?.access_token ?? null;
+  }
+
+  return data.session.access_token || null;
+}
+
 export type Profile = {
   id: string;
   display_name: string;
@@ -24,6 +38,9 @@ export type Profile = {
   is_admin: boolean;
   is_vip: boolean;
   theme_id: string | null;
+  profile_frame: 'normal' | 'gold' | 'silver' | 'rose-gold' | 'midnight';
+  profile_animations: boolean;
+  last_post_at: string | null;
   is_banned: boolean;
   ban_reason: string | null;
   banned_until: string | null;
@@ -35,6 +52,13 @@ export type PurchasedTheme = {
   user_id: string;
   theme_id: string;
   purchased_at: string;
+};
+
+export type SavedPostCollection = {
+  id: string;
+  user_id: string;
+  name: string;
+  created_at: string;
 };
 
 export type Post = {
@@ -129,6 +153,10 @@ export type Conversation = {
   created_at: string;
   members?: Profile[];
   last_message?: Message;
+  unread_count?: number;
+  is_pinned?: boolean;
+  is_request?: boolean;
+  request_sender_id?: string;
 };
 
 export type Message = {
@@ -136,10 +164,12 @@ export type Message = {
   conversation_id: string;
   sender_id: string;
   content: string | null;
+  body?: string | null;
   image_url: string | null;
   video_url: string | null;
   scheduled_at?: string | null;
   delivered_at?: string | null;
+  read_at?: string | null;
   created_at: string;
   profile?: Profile;
 };

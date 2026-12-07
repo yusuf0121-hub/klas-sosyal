@@ -58,7 +58,7 @@ function minimax(board: Cell[], depth: number, isMax: boolean, ai: Cell, human: 
   }
 }
 
-export default function TicTacToe(_props: { onBack: () => void }) {
+export default function TicTacToe() {
   const [board, setBoard] = useState<Cell[]>(Array(9).fill(null));
   const [winner, setWinner] = useState<Cell | 'draw' | null>(null);
   const [scores, setScores] = useState({ you: 0, ai: 0 });

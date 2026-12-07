@@ -8,14 +8,15 @@ import MediaEditor from '@/components/MediaEditor';
 
 type Props = {
   onPosted: () => void;
+  initialContent?: string;
 };
 
 type MediaType = 'photo' | 'video' | 'none';
 type YouTubeResult = { id: string; title: string; channelTitle: string; thumbnail: string; url: string };
 
-export default function CreatePostScreen({ onPosted }: Props) {
+export default function CreatePostScreen({ onPosted, initialContent = '' }: Props) {
   const { profile, user } = useAuth();
-  const [content, setContent] = useState('');
+  const [content, setContent] = useState(initialContent);
   const [imageUrl, setImageUrl] = useState('');
   const [videoUrl, setVideoUrl] = useState('');
   const [mediaType, setMediaType] = useState<MediaType>('none');
@@ -157,6 +158,7 @@ export default function CreatePostScreen({ onPosted }: Props) {
     if (err) {
       setError('Gönderi paylaşılamadı.');
     } else {
+      window.dispatchEvent(new CustomEvent('profile:new-post', { detail: { userId: user.id } }));
       setContent('');
       clearMedia();
       setSuccess(true);
@@ -172,7 +174,7 @@ export default function CreatePostScreen({ onPosted }: Props) {
 
       <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-4">
         <div className="flex gap-3 mb-4">
-          <Avatar name={profile?.display_name ?? '?'} id={user?.id ?? ''} url={profile?.avatar_url} size="md" />
+          <Avatar name={profile?.display_name ?? '?'} id={user?.id ?? ''} url={profile?.avatar_url} profile={profile} size="md" />
           <div>
             <p className="font-semibold text-slate-900 text-sm">{profile?.display_name}</p>
             <p className="text-xs text-slate-400">Ne düşünüyorsun?</p>

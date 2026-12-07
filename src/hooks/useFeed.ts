@@ -2,32 +2,54 @@ import { useCallback, useEffect, useState } from 'react';
 import { supabase, type Post } from '@/lib/supabase';
 import { useAuth } from '@/lib/auth';
 
-export function useFeed() {
+export function useFeed(followingOnly = false) {
   const { user } = useAuth();
   const [posts, setPosts] = useState<Post[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [hasMore, setHasMore] = useState(true);
+  const [page, setPage] = useState(0);
   const [error, setError] = useState<string | null>(null);
+  const pageSize = 20;
 
-  const loadPosts = useCallback(async () => {
-    setLoading(true);
+  const loadPosts = useCallback(async (nextPage = 0) => {
+    const isAppend = nextPage > 0;
+    if (isAppend) setLoadingMore(true); else setLoading(true);
     setError(null);
-    const { data, error: err } = await supabase
-      .from('posts')
-      .select('*, profile:profiles!posts_user_id_fkey(*)')
-      .order('created_at', { ascending: false })
-      .limit(50);
+    const [{ data: hiddenRows }, { data: follows }] = await Promise.all([
+      user ? supabase.from('hidden_posts').select('post_id').eq('user_id', user.id) : Promise.resolve({ data: [], error: null }),
+      followingOnly && user ? supabase.from('follows').select('following_id').eq('follower_id', user.id) : Promise.resolve({ data: [], error: null }),
+    ]);
+    const hiddenIds = new Set((hiddenRows ?? []).map((row) => row.post_id));
+    const followedIds = (follows ?? []).map((row) => row.following_id);
+    if (followingOnly && followedIds.length === 0) {
+      setPosts([]);
+      setHasMore(false);
+      setPage(0);
+      setLoading(false);
+      setLoadingMore(false);
+      return;
+    }
+    let postsQuery = supabase.from('posts').select('*, profile:profiles!posts_user_id_fkey(*)').order('created_at', { ascending: false }).range(nextPage * pageSize, nextPage * pageSize + pageSize - 1);
+    if (followingOnly) postsQuery = postsQuery.in('user_id', followedIds);
+    const { data: fetchedPosts, error: err } = await postsQuery;
+    const data = (fetchedPosts ?? []).filter((post) => !hiddenIds.has(post.id));
 
     if (err) {
       setError('Gönderiler yüklenemedi.');
-      setPosts([]);
+      if (!isAppend) setPosts([]);
       setLoading(false);
+      setLoadingMore(false);
       return;
     }
 
     const postIds = (data ?? []).map((p) => p.id);
     if (postIds.length === 0) {
-      setPosts([]);
+      if (!isAppend) setPosts([]);
+      setPage(nextPage);
+      setHasMore((fetchedPosts ?? []).length === pageSize);
       setLoading(false);
+      setLoadingMore(false);
       return;
     }
 
@@ -66,15 +88,22 @@ export function useFeed() {
       saved_by_me: mySaveSet.has(p.id),
     }));
 
-    setPosts(enriched);
+    setHasMore((fetchedPosts ?? []).length === pageSize);
+    setPage(nextPage);
+    setPosts((current) => isAppend ? [...current, ...enriched] : enriched);
     setLoading(false);
-  }, [user]);
+    setLoadingMore(false);
+  }, [followingOnly, user]);
+
+  const loadMore = useCallback(() => {
+    if (!loading && !loadingMore && hasMore) void loadPosts(page + 1);
+  }, [hasMore, loadPosts, loading, loadingMore, page]);
 
   useEffect(() => {
     loadPosts();
   }, [loadPosts]);
 
-  return { posts, loading, error, reload: loadPosts };
+  return { posts, loading, loadingMore, hasMore, error, reload: () => loadPosts(0), loadMore };
 }
 
 export function useReels() {
