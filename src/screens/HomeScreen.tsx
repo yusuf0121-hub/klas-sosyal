@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import useSWR from 'swr';
 import { Home as HomeIcon, Film, Music2, Radio, RefreshCw, Send, Users } from 'lucide-react';
 import { useFeed } from '@/hooks/useFeed';
@@ -30,12 +30,23 @@ export default function HomeScreen({ onProfileClick, onCreateClick, onCreateWith
     if (error) throw error;
     return data?.following_only ?? false;
   });
-  const { posts, loading, error, reload } = useFeed(followingOnly);
+  const { posts, loading, loadingMore, hasMore, error, reload, loadMore } = useFeed(followingOnly);
+  const loadMoreRef = useRef<HTMLDivElement>(null);
   const [mode, setMode] = useState<FeedMode>('all');
   const [feedSearch, setFeedSearch] = useState('');
 
   const isReelsMode = () => mode === 'reels';
   const isMediaMode = () => mode !== 'all';
+
+  useEffect(() => {
+    const target = loadMoreRef.current;
+    if (!target || !hasMore || loading || loadingMore || mode !== 'all') return;
+    const observer = new IntersectionObserver((entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) loadMore();
+    }, { rootMargin: '400px' });
+    observer.observe(target);
+    return () => observer.disconnect();
+  }, [hasMore, loading, loadingMore, loadMore, mode]);
 
   async function changeFeedScope(next: boolean) {
     if (!user) return;
@@ -115,13 +126,15 @@ export default function HomeScreen({ onProfileClick, onCreateClick, onCreateWith
             <HomeIcon className="w-8 h-8 text-slate-400" />
           </div>
           <h3 className="font-semibold text-slate-700">Henüz gönderi yok</h3>
-          <p className="text-sm text-slate-400 mt-1">��lk gönderiyi sen paylaş!</p>
+          <p className="text-sm text-slate-400 mt-1">İlk gönderiyi sen paylaş!</p>
+          {hasMore && <div ref={loadMoreRef} aria-live="polite" className="py-5 text-center text-sm text-slate-400">{loadingMore ? 'Daha fazla gönderi yükleniyor...' : 'Akış yüklenmeye devam ediyor'}</div>}
         </div>
       ) : (
         <div className="space-y-4">
           {posts.filter((p) => !feedSearch.trim() || `${p.content ?? ''} ${p.profile?.display_name ?? ''}`.toLocaleLowerCase('tr-TR').includes(feedSearch.toLocaleLowerCase('tr-TR'))).map((p) => (
             <PostCard key={p.id} post={p} onProfileClick={onProfileClick} onPostDeleted={reload} onPostHidden={reload} />
           ))}
+          {hasMore && <div ref={loadMoreRef} aria-live="polite" className="py-5 text-center text-sm text-slate-400">{loadingMore ? 'Daha fazla gönderi yükleniyor...' : 'Akış yüklenmeye devam ediyor'}</div>}
         </div>
       )}
     </div>

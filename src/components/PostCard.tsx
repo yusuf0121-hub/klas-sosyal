@@ -11,6 +11,19 @@ import Avatar from './Avatar';
 
 type ReactionType = 'like' | 'love' | 'wow' | 'funny' | 'sad';
 
+function renderLinkedContent(content: string) {
+  return content.split(/(https?:\/\/[^\s<]+)/gi).map((part, index) => {
+    if (!/^https?:\/\//i.test(part)) return part;
+    try {
+      const url = new URL(part);
+      if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password) return part;
+      return <a key={`${index}-${url.href}`} href={url.href} target="_blank" rel="noopener noreferrer" className="text-sky-500 underline underline-offset-2 break-all">{part}</a>;
+    } catch {
+      return part;
+    }
+  });
+}
+
 const REACTIONS: { type: ReactionType; label: string; icon: typeof ThumbsUp; color: string; emoji: string }[] = [
   { type: 'like', label: 'Sevdim', icon: ThumbsUp, color: '#3b82f6', emoji: '👍' },
   { type: 'love', label: 'Harika', icon: Heart, color: '#ef4444', emoji: '❤️' },
@@ -280,7 +293,7 @@ export default function PostCard({ post, onProfileClick, onPostDeleted, onPostHi
       </div>
 
       {/* Content */}
-      <div className="px-4 pb-3">{editing ? <div className="space-y-2"><textarea value={editedContent} onChange={(e) => setEditedContent(e.target.value)} rows={4} className="w-full rounded-xl border p-3 text-sm" style={{ background: cardBg, color: textColor, borderColor: cardBorder }} /><div className="flex justify-end gap-2"><button type="button" onClick={() => { setEditedContent(post.content); setEditing(false); }} className="rounded-lg px-3 py-1.5 text-sm" style={{ color: subtextColor }}>Vazgeç</button><button type="button" onClick={() => void saveEdit()} className="rounded-lg bg-sky-500 px-3 py-1.5 text-sm font-semibold text-white">Kaydet</button></div></div> : <p className="text-sm leading-relaxed whitespace-pre-wrap break-words" style={{ color: textColor }}>{post.content}</p>}</div>
+      <div className="px-4 pb-3">{editing ? <div className="space-y-2"><textarea value={editedContent} onChange={(e) => setEditedContent(e.target.value)} rows={4} className="w-full rounded-xl border p-3 text-sm" style={{ background: cardBg, color: textColor, borderColor: cardBorder }} /><div className="flex justify-end gap-2"><button type="button" onClick={() => { setEditedContent(post.content); setEditing(false); }} className="rounded-lg px-3 py-1.5 text-sm" style={{ color: subtextColor }}>Vazgeç</button><button type="button" onClick={() => void saveEdit()} className="rounded-lg bg-sky-500 px-3 py-1.5 text-sm font-semibold text-white">Kaydet</button></div></div> : <p className="text-sm leading-relaxed whitespace-pre-wrap break-words" style={{ color: textColor }}>{renderLinkedContent(post.content)}</p>}</div>
 
       {/* Media with neon effects */}
       {post.image_url && (

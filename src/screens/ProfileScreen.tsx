@@ -15,6 +15,17 @@ import ThemesScreen from '@/screens/ThemesScreen';
 import { Coin } from '@/lib/customIcons';
 import FollowListModal from '@/components/FollowListModal';
 
+function safeProfileLinks(value: string | null) {
+  return (value ?? '').split(/\r?\n/).map((link) => link.trim()).filter(Boolean).slice(0, 3).filter((link) => {
+    try {
+      const url = new URL(link);
+      return ['http:', 'https:'].includes(url.protocol) && !url.username && !url.password;
+    } catch {
+      return false;
+    }
+  });
+}
+
 const COIN_PACKS = [
   { coins: 100, price: '₺9,99', desc: 'Başlangıç paketi' },
   { coins: 500, price: '₺39,99', desc: 'Popüler paket' },
@@ -65,6 +76,7 @@ export default function ProfileScreen({ userId, onBack, onProfileClick, isAdmin,
   const [editCity, setEditCity] = useState('');
   const [editInterests, setEditInterests] = useState('');
   const [editSocialLink, setEditSocialLink] = useState('');
+  const [profileLinkError, setProfileLinkError] = useState('');
   const [saving, setSaving] = useState(false);
   const [showBadges, setShowBadges] = useState(false);
   const [badgeCount, setBadgeCount] = useState(0);
@@ -165,6 +177,13 @@ export default function ProfileScreen({ userId, onBack, onProfileClick, isAdmin,
   async function saveEdit(e: React.FormEvent) {
     e.preventDefault();
     if (!user) return;
+    const enteredLinks = editSocialLink.split(/\r?\n/).map((link) => link.trim()).filter(Boolean);
+    const validatedLinks = safeProfileLinks(editSocialLink);
+    if (enteredLinks.length > 3 || validatedLinks.length !== enteredLinks.length) {
+      setProfileLinkError('En fazla 3 bağlantı ekle; her satırda http:// veya https:// adresi kullan.');
+      return;
+    }
+    setProfileLinkError('');
     setSaving(true);
     const interests = editInterests.split(',').map((s) => s.trim()).filter(Boolean);
     await supabase.from('profiles').update({
@@ -263,7 +282,8 @@ export default function ProfileScreen({ userId, onBack, onProfileClick, isAdmin,
                 <textarea value={editBio} onChange={(e) => setEditBio(e.target.value)} rows={2} maxLength={160} placeholder="Bio" className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:border-sky-400 resize-none" />
                 <input type="text" value={editCity} onChange={(e) => setEditCity(e.target.value)} className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:border-sky-400" placeholder="Şehir" />
                 <input type="text" value={editInterests} onChange={(e) => setEditInterests(e.target.value)} className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:border-sky-400" placeholder="İlgi alanları (virgülle ayır)" />
-                <input type="url" value={editSocialLink} onChange={(e) => setEditSocialLink(e.target.value)} className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:border-sky-400" placeholder="Sosyal medya linki" />
+                <textarea value={editSocialLink} onChange={(e) => { setEditSocialLink(e.target.value); setProfileLinkError(''); }} rows={3} maxLength={600} className="w-full resize-none px-3 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:border-sky-400" placeholder="En fazla 3 web veya sosyal medya bağlantısı (her satıra bir URL)" aria-label="Profil bağlantıları" />
+                {profileLinkError && <p role="alert" className="text-xs text-rose-600">{profileLinkError}</p>}
                 <div className="flex gap-2">
                   <button type="submit" disabled={saving} className="flex items-center gap-1.5 px-4 py-2 bg-sky-500 text-white text-sm font-medium rounded-lg hover:bg-sky-600 disabled:opacity-50">
                     <Save className="w-4 h-4" /> Kaydet
@@ -290,7 +310,7 @@ export default function ProfileScreen({ userId, onBack, onProfileClick, isAdmin,
                     {profile.interests.map((tag) => <span key={tag} className="px-2 py-0.5 bg-slate-100 text-slate-600 text-xs rounded-full">{tag}</span>)}
                   </div>
                 )}
-                {profile.social_link && <a href={profile.social_link} target="_blank" rel="noopener noreferrer" className="text-xs text-sky-500 hover:underline mt-2 inline-block">Sosyal medya linki</a>}
+                {safeProfileLinks(profile.social_link).length > 0 && <div className="mt-2 flex flex-wrap gap-2">{safeProfileLinks(profile.social_link).map((link, index) => <a key={`${link}-${index}`} href={link} target="_blank" rel="noopener noreferrer" className="text-xs text-sky-500 hover:underline">{new URL(link).hostname}</a>)}</div>}
               </>
             )}
           </div>
