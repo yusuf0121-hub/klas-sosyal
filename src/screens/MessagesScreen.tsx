@@ -26,8 +26,12 @@ export default function MessagesScreen({ onChatOpenChange }: Props) {
     if (!user) return;
     setLoading(true);
 
-    const { data: pendingRequests } = await supabase.from('conversation_requests').select('conversation_id,sender_id').eq('recipient_id', user.id).eq('status', 'pending');
+    const [{ data: pendingRequests }, { data: blockRows }] = await Promise.all([
+      supabase.from('conversation_requests').select('conversation_id,sender_id').eq('recipient_id', user.id).eq('status', 'pending'),
+      supabase.from('user_blocks').select('target_user_id').eq('user_id', user.id),
+    ]);
     const requestMap = new Map((pendingRequests ?? []).map((request) => [request.conversation_id, request.sender_id]));
+    const blockedIds = new Set((blockRows ?? []).map((row) => row.target_user_id));
     const { data: memberships } = await supabase
       .from('conversation_members')
       .select('conversation_id')
@@ -54,7 +58,8 @@ export default function MessagesScreen({ onChatOpenChange }: Props) {
         .from('conversation_members')
         .select('user_id, profile:profiles!conversation_members_user_id_fkey(*)')
         .eq('conversation_id', c.id);
-      const memberProfiles = (members ?? []).map((m) => m.profile as unknown as Profile);
+      const memberProfiles = (members ?? []).flatMap((m) => m.profile ? [m.profile as unknown as Profile] : []);
+      if (c.type === 'dm' && (memberProfiles.length < 2 || memberProfiles.some((member) => blockedIds.has(member.id)))) continue;
 
       const [{ data: lastMsg }, { count: unreadCount }] = await Promise.all([
         supabase.from('messages').select('*').eq('conversation_id', c.id).order('created_at', { ascending: false }).limit(1).maybeSingle(),
@@ -90,11 +95,12 @@ export default function MessagesScreen({ onChatOpenChange }: Props) {
 
   async function loadFollowing() {
     if (!user) return;
-    const { data } = await supabase
-      .from('follows')
-      .select('following_id, profile:profiles!follows_following_id_fkey(*)')
-      .eq('follower_id', user.id);
-    setFollowing((data ?? []).map((f) => f.profile as unknown as Profile));
+    const [{ data }, { data: blockRows }] = await Promise.all([
+      supabase.from('follows').select('following_id, profile:profiles!follows_following_id_fkey(*)').eq('follower_id', user.id),
+      supabase.from('user_blocks').select('target_user_id').eq('user_id', user.id),
+    ]);
+    const blockedIds = new Set((blockRows ?? []).map((row) => row.target_user_id));
+    setFollowing((data ?? []).flatMap((item) => item.profile && !blockedIds.has(item.following_id) ? [item.profile as unknown as Profile] : []));
   }
 
   function getDMName(conv: Conversation): string {
@@ -133,7 +139,9 @@ export default function MessagesScreen({ onChatOpenChange }: Props) {
   }
 
   async function openDMWith(otherUser: Profile) {
-    if (!user) return;
+    if (!user || otherUser.id === user.id) return;
+    const { data: existingBlock } = await supabase.from('user_blocks').select('id').eq('user_id', user.id).eq('target_user_id', otherUser.id).maybeSingle();
+    if (existingBlock) return;
     // Create a DM when needed, then send a request to its recipient.
     const { data: convId } = await supabase.rpc('ensure_dm', { p_other_user_id: otherUser.id });
     if (convId) {

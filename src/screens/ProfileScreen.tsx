@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   Settings, UserPlus, UserCheck, ArrowLeft, Save, Award, BadgeCheck,
-  X, Shield, Crown, Bookmark, Camera, Grid3x3, Gamepad2, Palette,
+  X, Shield, Crown, Bookmark, Camera, Grid3x3, Gamepad2, Palette, Ban, Flag,
 } from 'lucide-react';
 import { supabase, type Profile, type Post, type SavedPostCollection } from '@/lib/supabase';
 import { useAuth } from '@/lib/auth';
@@ -67,6 +67,10 @@ export default function ProfileScreen({ userId, onBack, onProfileClick, isAdmin,
   const [collectionError, setCollectionError] = useState('');
   const [loading, setLoading] = useState(true);
   const [isFollowing, setIsFollowing] = useState(false);
+  const [isBlocked, setIsBlocked] = useState(false);
+  const [showUserReport, setShowUserReport] = useState(false);
+  const [userReportReason, setUserReportReason] = useState('');
+  const [moderationFeedback, setModerationFeedback] = useState('');
   const [followerCount, setFollowerCount] = useState(0);
   const [followingCount, setFollowingCount] = useState(0);
   const [followList, setFollowList] = useState<'followers' | 'following' | null>(null);
@@ -122,8 +126,14 @@ export default function ProfileScreen({ userId, onBack, onProfileClick, isAdmin,
       if (active) setBadgeCount(bc ?? 0);
 
       if (user && !isOwn) {
-        const { data: f } = await supabase.from('follows').select('id').eq('follower_id', user.id).eq('following_id', userId).maybeSingle();
-        if (active) setIsFollowing(!!f);
+        const [{ data: f }, { data: block }] = await Promise.all([
+          supabase.from('follows').select('id').eq('follower_id', user.id).eq('following_id', userId).maybeSingle(),
+          supabase.from('user_blocks').select('id').eq('user_id', user.id).eq('target_user_id', userId).maybeSingle(),
+        ]);
+        if (active) {
+          setIsFollowing(!!f);
+          setIsBlocked(!!block);
+        }
       }
       setLoading(false);
     }
@@ -141,6 +151,51 @@ export default function ProfileScreen({ userId, onBack, onProfileClick, isAdmin,
       setIsFollowing(true);
       setFollowerCount((c) => c + 1);
       await supabase.from('follows').insert({ follower_id: user.id, following_id: userId });
+    }
+  }
+
+  async function toggleBlock() {
+    if (!user || isOwn) return;
+    setModerationFeedback('');
+    if (isBlocked) {
+      const { error } = await supabase.from('user_blocks').delete().eq('user_id', user.id).eq('target_user_id', userId);
+      if (error) {
+        setModerationFeedback('Engel kaldırılamadı. Lütfen tekrar dene.');
+        return;
+      }
+      setIsBlocked(false);
+      setModerationFeedback('Engel kaldırıldı.');
+      return;
+    }
+    const { error } = await supabase.from('user_blocks').upsert({ user_id: user.id, target_user_id: userId }, { onConflict: 'user_id,target_user_id', ignoreDuplicates: true });
+    if (error) {
+      setModerationFeedback('Hesap engellenemedi. Lütfen tekrar dene.');
+      return;
+    }
+    if (isFollowing) {
+      await Promise.all([
+        supabase.from('follows').delete().eq('follower_id', user.id).eq('following_id', userId),
+        supabase.from('follows').delete().eq('follower_id', userId).eq('following_id', user.id),
+      ]);
+      setIsFollowing(false);
+      setFollowerCount((count) => Math.max(0, count - 1));
+    }
+    setIsBlocked(true);
+    setModerationFeedback('Hesap engellendi. Mesaj ve içerikleri artık görünmeyecek.');
+  }
+
+  async function submitUserReport(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!user || !userReportReason.trim()) return;
+    const { error } = await supabase.from('reports').insert({
+      reporter_id: user.id,
+      reported_user_id: userId,
+      reason: userReportReason.trim().slice(0, 2000),
+    });
+    setModerationFeedback(error ? 'Şikayet gönderilemedi. Lütfen tekrar dene.' : 'Şikayet kaydedildi.');
+    if (!error) {
+      setUserReportReason('');
+      setShowUserReport(false);
     }
   }
 
@@ -353,9 +408,17 @@ export default function ProfileScreen({ userId, onBack, onProfileClick, isAdmin,
                 <button onClick={signOut} className="px-4 py-2.5 bg-rose-50 text-rose-600 text-sm font-medium rounded-xl hover:bg-rose-100 transition-colors">Çıkış</button>
               </>
             ) : (
-              <button onClick={toggleFollow} className={`flex-1 flex items-center justify-center gap-2 py-2.5 text-sm font-medium rounded-xl transition-all ${isFollowing ? 'bg-slate-100 text-slate-700 hover:bg-slate-200' : 'bg-gradient-to-r from-sky-500 to-emerald-500 text-white shadow-sm hover:shadow-md'}`}>
-                {isFollowing ? <><UserCheck className="w-4 h-4" /> Takip Ediliyor</> : <><UserPlus className="w-4 h-4" /> Takip Et</>}
-              </button>
+              <>
+                <button onClick={toggleFollow} disabled={isBlocked} className={`flex-1 flex items-center justify-center gap-2 py-2.5 text-sm font-medium rounded-xl transition-all disabled:opacity-50 ${isFollowing ? 'bg-slate-100 text-slate-700 hover:bg-slate-200' : 'bg-gradient-to-r from-sky-500 to-emerald-500 text-white shadow-sm hover:shadow-md'}`}>
+                  {isFollowing ? <><UserCheck className="w-4 h-4" /> Takip Ediliyor</> : <><UserPlus className="w-4 h-4" /> Takip Et</>}
+                </button>
+                <button type="button" onClick={() => void toggleBlock()} aria-pressed={isBlocked} className={`flex items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-sm font-medium transition-colors ${isBlocked ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : 'border-rose-100 bg-rose-50 text-rose-700 hover:bg-rose-100'}`}>
+                  {isBlocked ? <><UserCheck className="h-4 w-4" /> Engeli kaldır</> : <><Ban className="h-4 w-4" /> Engelle</>}
+                </button>
+                <button type="button" onClick={() => { setModerationFeedback(''); setShowUserReport(true); }} aria-label="Kullanıcıyı şikayet et" className="rounded-xl border border-slate-200 px-3 py-2.5 text-slate-600 hover:bg-slate-50">
+                  <Flag className="h-4 w-4" />
+                </button>
+              </>
             )}
           </div>
         )}
@@ -436,6 +499,24 @@ export default function ProfileScreen({ userId, onBack, onProfileClick, isAdmin,
           ))
         )}
       </div>
+
+      {moderationFeedback && !showUserReport && <p role="status" className="mt-3 text-sm text-sky-700">{moderationFeedback}</p>}
+
+      {showUserReport && (
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-0 sm:items-center sm:p-4" onClick={() => setShowUserReport(false)}>
+          <div role="dialog" aria-modal="true" aria-labelledby="user-report-title" className="w-full rounded-t-3xl bg-white p-6 sm:max-w-md sm:rounded-3xl" onClick={(event) => event.stopPropagation()}>
+            <div className="mb-4 flex items-center justify-between">
+              <h2 id="user-report-title" className="text-lg font-bold text-slate-900">Kullanıcıyı şikayet et</h2>
+              <button type="button" onClick={() => setShowUserReport(false)} aria-label="Kapat" className="rounded-lg p-1.5 hover:bg-slate-100"><X className="h-5 w-5 text-slate-500" /></button>
+            </div>
+            <form onSubmit={submitUserReport} className="flex flex-col gap-3">
+              <label htmlFor="user-report-reason" className="text-sm text-slate-600">Sorunu kısaca açıklayın</label>
+              <textarea id="user-report-reason" value={userReportReason} onChange={(event) => setUserReportReason(event.target.value)} rows={4} maxLength={2000} required className="w-full resize-none rounded-xl border border-slate-200 p-3 text-sm focus:border-sky-400 focus:outline-none" />
+              <button type="submit" disabled={!userReportReason.trim()} className="rounded-xl bg-sky-600 px-4 py-3 text-sm font-semibold text-white disabled:opacity-50">Şikayeti gönder</button>
+            </form>
+          </div>
+        </div>
+      )}
 
       {/* Coin Store Modal */}
       {showCoinStore && (

@@ -59,6 +59,8 @@ export default function PostCard({ post, onProfileClick, onPostDeleted, onPostHi
   const [replyTo, setReplyTo] = useState<Comment | null>(null);
   const [showReportModal, setShowReportModal] = useState(false);
   const [reportReason, setReportReason] = useState('');
+  const [reportFeedback, setReportFeedback] = useState('');
+  const [reporting, setReporting] = useState(false);
   const [editing, setEditing] = useState(false);
   const [dismissed, setDismissed] = useState(false);
   const [editedContent, setEditedContent] = useState(post.content);
@@ -224,15 +226,22 @@ export default function PostCard({ post, onProfileClick, onPostDeleted, onPostHi
 
   async function submitReport(e: React.FormEvent) {
     e.preventDefault();
-    if (!user || !reportReason.trim()) return;
-    await supabase.from('reports').insert({
+    if (!user || !reportReason.trim() || reporting) return;
+    setReporting(true);
+    const { error } = await supabase.from('reports').insert({
       reporter_id: user.id,
       post_id: post.id,
       reported_user_id: post.user_id,
-      reason: reportReason.trim(),
+      reason: reportReason.trim().slice(0, 2000),
     });
-    setShowReportModal(false);
+    setReporting(false);
+    if (error) {
+      setReportFeedback('Şikayet gönderilemedi. Lütfen tekrar dene.');
+      return;
+    }
+    setReportFeedback('Şikayet kaydedildi.');
     setReportReason('');
+    window.setTimeout(() => setShowReportModal(false), 900);
   }
 
   const hasMedia = post.image_url || post.video_url;
@@ -281,7 +290,7 @@ export default function PostCard({ post, onProfileClick, onPostDeleted, onPostHi
             </button>
             <button
               type="button"
-              onClick={() => setShowReportModal(true)}
+              onClick={() => { setReportFeedback(''); setShowReportModal(true); }}
               aria-label="Gönderiyi şikayet et"
               className="p-2 rounded-lg transition-colors hover:bg-amber-500/10"
               style={{ color: subtextColor }}
@@ -478,18 +487,21 @@ export default function PostCard({ post, onProfileClick, onPostDeleted, onPostHi
             <form onSubmit={submitReport} className="space-y-3">
               <textarea
                 value={reportReason}
-                onChange={(e) => setReportReason(e.target.value)}
+                onChange={(e) => { setReportReason(e.target.value); setReportFeedback(''); }}
                 placeholder="Şikayet nedeninizi yazın..."
                 rows={3}
+                maxLength={2000}
                 required
                 className="w-full px-3 py-2 rounded-xl text-sm focus:outline-none focus:ring-1 focus:ring-rose-400 resize-none"
                 style={{ background: isDark ? 'rgba(0,0,0,0.3)' : '#fff', border: `1px solid ${cardBorder}`, color: textColor }}
               />
+              {reportFeedback && <p role="status" className="text-sm" style={{ color: reportFeedback.startsWith('Şikayet gönderilemedi') ? '#e11d48' : '#15803d' }}>{reportFeedback}</p>}
               <button
                 type="submit"
-                className="w-full py-3 bg-rose-500 text-white font-medium rounded-xl hover:bg-rose-600 transition-colors"
+                disabled={!reportReason.trim() || reporting}
+                className="w-full py-3 bg-rose-500 text-white font-medium rounded-xl hover:bg-rose-600 transition-colors disabled:opacity-50"
               >
-                Şikayet Et
+                {reporting ? 'Gönderiliyor…' : 'Şikayet Et'}
               </button>
             </form>
           </div>
